@@ -7,6 +7,31 @@
 
 All notable changes to the *Mello-Workspace* (MWS) project are documented in this file.
 
+== [0.6] - In Development
+
+=== Changes - 2026-12-27
+
+* Both tray clicks now refresh the icon and preserve the red paused icon. The tooltip keeps the original startup duration.
+
+=== Changes - 2026-12-22
+
+* **Date and time hotstrings (TASK-51):** Added `:today`, `:tmrw`/`:tomorrow`, `:yest`, `:dlong`, `:dus`, `:dshort`, weekday triggers `:mon`…`:sun` (next) and `:lmon`…`:lsun` (previous), times `:now`, `:now12`, `:ts`, `:tsz`, and DST-aware zone abbreviations `:ET`, `:CT`, `:MT`, `:PT`, `:tz`. Helpers live in the new `lib/datetime.ahk` and are unit-tested.
+** Weekday triggers never return today: on a Friday, `:fri` gives next Friday. Default date format is ISO (`yyyy-MM-dd`).
+** `:ET`/`:CT`/`:MT`/`:PT` give the current `xST`/`xDT` abbreviation using the US rule (2nd Sunday of March to 1st Sunday of November, switching at 02:00 local time), whatever the PC's own zone is. Arizona is not special-cased.
+** `:tz` reads the local Windows zone (`GetTimeZoneInformation`) and abbreviates its name by initials, which is exact for US zones and approximate elsewhere.
+** `:tsz` gives ISO 8601 with the local UTC offset, e.g. `2026-12-22T14:30:00-05:00`.
+** The new hotstrings type with `SendText` rather than the clipboard, so they don't add the paste helper's 500 ms delay or touch the clipboard.
+** Listed in the Help dialog and `README.adoc`. 17 unit tests added (Passed=30, Failed=0).
+* **Agent instructions:** `AGENTS.md` is now the single, canonical instruction file for all agent harnesses (Claude Code reads it natively when no `CLAUDE.md` exists). Merged and corrected the old `CLAUDE.md` content (current module list, `.ai/.backlog/` path, verify commands, `.githooks/` setup), fixed the `CORE-LAWS.md` import path, aligned the persona header with the newer scaffolds, and noted that `backlog` must be run from `.ai/`. Removed `CLAUDE.md` and `GEMINI.md`.
+
+=== Changes - 2026-12-15
+
+* **Application launchers:** Updated the Win+Alt+O launcher with a Mello logo, persistent key prompt, Escape close behavior, invalid-key feedback, and a Herdr entry. Added the Win+Alt+L beta launcher with fuzzy search over `shell:AppsFolder` and registered Mello actions, selectable results, click-to-launch, and Enter launch.
+* **Launch feedback:** App launch splashes now wait for a visible taskbar window before closing, including Calculator and Windows Terminal paths.
+* **Dialogs:** Set About, Settings, and launcher windows to fixed sizes. Updated the Help/About artwork to the Mello keycap logo and improved beta launcher field colors.
+* **Tray interaction and icons:** Added left-click access to the tray menu. Added distinct icons for AutoHotkey Native Tools, Edit Script, Reload, QuickNoteMD, SoundSwap, Options, and Settings.
+* **Options submenu:** Added a 1-8 mouse cursor size cycle with a green pointer icon, removed mouse speed entries, and enabled theme, taskbar auto-hide, and desktop icon toggles.
+
 == [0.5] - 2026-09-19 (September Release)
 
 Major architecture and plugin release introducing the standalone-capable **SoundSwap** audio endpoint switcher (`plugins/SoundSwap/`), automated **Windows Sandbox testing harness** (`tests/sandbox/`), the declarative **Trigger** HUD and hotstring system refactor, Chrome/Electron/Tauri application catch-all hotkeys, script persistence hardening, and Help-About dialog modernizations.
