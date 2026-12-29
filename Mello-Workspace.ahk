@@ -1,5 +1,5 @@
 #Requires AutoHotkey v2.0
-#Warn All, StdOut
+#Warn All, OutputDebug   ; not StdOut: a console-less launch (shortcut/tray exe) has no stdout and errors "could not find stdout"
 
 ; ╭─────────────────────────────────────────────────────────---··
 ; │ Mello-Workspace - AutoHotkey Script                          │
