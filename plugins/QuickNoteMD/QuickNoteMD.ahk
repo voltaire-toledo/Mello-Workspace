@@ -19,7 +19,7 @@ EnvSet("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0x00000000")
 ; Standalone: everything this script needs lives under this folder (vendor/, assets/).
 ; =============================================================================
 
-#Include vendor\WebView2\WebView2.ahk
+#Include ..\..\vendor\WebView2\WebView2.ahk
 
 ; A_ScriptDir is always the main script's directory, not this file's — resolve
 ; this plugin's own folder so its assets load correctly whether run standalone
@@ -37,15 +37,19 @@ global QNMD_MIN_W := 320, QNMD_MIN_H := 240
 global QNMD_Enabled := true
 global QNMD_HotkeyToggle := "#!m"
 
-global qnmd := { gui: "", host: "", wvc: "", wv: "", geom: "", dark: true, themeMode: "auto", opacity: 255, ready: false }
+global qnmd := { gui: "", host: "", wvc: "", wv: "", geom: "", dark: true, themeMode: "auto", themeMenu: "", backdrop: false, ready: false, nc: "", wmr: "", nwr: "", ns: "" }
 
 if !DirExist(QNMD_DIR)
     DirCreate(QNMD_DIR)
 
 OnMessage(0x1A, QNMD_OnSettingChange)   ; WM_SETTINGCHANGE -> live theme flip
-OnMessage(0x0006, QNMD_OnActivate)     ; WM_ACTIVATE -> unfocused 20% opacity reduction / focused restore
+OnMessage(0x031E, QNMD_OnBackdropChange) ; WM_DWMCOMPOSITIONCHANGED
+OnMessage(0x0006, QNMD_OnBackdropChange) ; WM_ACTIVATE -> solid fallback when inactive
+OnMessage(0x0218, QNMD_OnPowerChange) ; WM_POWERBROADCAST
 OnExit(QNMD_SaveGeometry)
+OnExit(QNMD_ClearPowerNotifications)
 
+QNMD_InitPowerNotifications()
 QNMD_LoadConfig()
 QNMD_RegisterHotkeys()
 
@@ -96,7 +100,7 @@ QNMD_RegisterHotkeys() {
 ; Called from the About dialog's Plugins tab (SoundSwap-style config: Save applies without a
 ; reload). Persists then re-registers so Off/On and a new combo take effect immediately.
 QNMD_SetEnabled(enabled) {
-    global QNMD_HotkeyToggle
+    global QNMD_Enabled, QNMD_HotkeyToggle
     QNMD_Enabled := enabled
     QNMD_WriteConfig(QNMD_Enabled, QNMD_HotkeyToggle)
     QNMD_RegisterHotkeys()
@@ -113,32 +117,11 @@ QNMD_ReregisterHotkey(newCombo) {
 
 #HotIf (qnmd.gui != "" && WinActive("ahk_id " qnmd.gui.Hwnd))
 Esc::QNMD_Hide()
-!+::QNMD_AdjustOpacity(13)            ; Alt + Plus = increase opacity
-!=::QNMD_AdjustOpacity(13)            ; Alt + Equal = increase opacity
-!NumpadAdd::QNMD_AdjustOpacity(13)    ; Alt + NumpadAdd
-!-::QNMD_AdjustOpacity(-13)           ; Alt + Minus = decrease opacity
-!NumpadSub::QNMD_AdjustOpacity(-13)   ; Alt + NumpadSub
 ^+::QNMD_AdjustZoom(0.1)
 ^=::QNMD_AdjustZoom(0.1)
 ^NumpadAdd::QNMD_AdjustZoom(0.1)
 ^-::QNMD_AdjustZoom(-0.1)
 ^NumpadSub::QNMD_AdjustZoom(-0.1)
-#HotIf
-
-QNMD_IsMouseOver() {
-    global qnmd
-    if (qnmd.gui = "" || !DllCall("IsWindowVisible", "ptr", qnmd.gui.Hwnd))
-        return false
-    MouseGetPos(,, &winHwnd)
-    if (winHwnd = qnmd.gui.Hwnd)
-        return true
-    rootHwnd := DllCall("GetAncestor", "ptr", winHwnd, "uint", 2, "ptr")
-    return (rootHwnd = qnmd.gui.Hwnd)
-}
-
-#HotIf QNMD_IsMouseOver()
-!WheelUp::QNMD_AdjustOpacity(13)     ; Alt + Scroll Up = increase opacity
-!WheelDown::QNMD_AdjustOpacity(-13)  ; Alt + Scroll Down = decrease opacity
 #HotIf
 
 ; ---- show / hide / toggle ---------------------------------------------------
@@ -155,21 +138,14 @@ QNMD_Toggle(*) {
 QNMD_Show(activate := true) {
     global qnmd, QNMD_DEFAULT_W, QNMD_DEFAULT_H
     g := qnmd.gui
+    if IsSet(IsExcludedWindow) && IsExcludedWindow(g.Hwnd)
+        return
     defaultGeom := "w" QNMD_DEFAULT_W " h" QNMD_DEFAULT_H
     g.Show((qnmd.geom != "" ? qnmd.geom : defaultGeom) (activate ? "" : " NoActivate"))
-    if activate {
-        if (qnmd.opacity >= 255)
-            WinSetTransparent("Off", g.Hwnd)
-        else
-            WinSetTransparent(qnmd.opacity, g.Hwnd)
+    if activate
         WinActivate("ahk_id " g.Hwnd)
-    } else {
-        unfocusedAlpha := Min(Round(qnmd.opacity * 0.8), 204)
-        WinSetTransparent(unfocusedAlpha, g.Hwnd)
-    }
     try qnmd.wvc.IsVisible := true
     try qnmd.wvc.Fill()
-    QNMD_SyncTransparency()
     if activate {
         try qnmd.wvc.MoveFocus(0)
         try qnmd.wv.ExecuteScriptAsync("QN.focus()")
@@ -180,6 +156,8 @@ QNMD_Hide(*) {
     global qnmd
     g := qnmd.gui
     if (g = "" || !DllCall("IsWindowVisible", "ptr", g.Hwnd))
+        return true
+    if IsSet(IsExcludedWindow) && IsExcludedWindow(g.Hwnd)
         return true
     QNMD_SaveGeometry()
     try qnmd.wvc.IsVisible := false
@@ -192,8 +170,11 @@ QNMD_Create() {
     global qnmd, QNMD_USERDATA_DIR, QNMD_MIN_W, QNMD_MIN_H, QNMD_DEFAULT_W, QNMD_DEFAULT_H
 
     g := Gui("+AlwaysOnTop +Resize +MinSize" QNMD_MIN_W "x" QNMD_MIN_H, "QuickNote MD")
+    if IsSet(IsExcludedWindow) && IsExcludedWindow(g.Hwnd)
+        return
     g.MarginX := 0, g.MarginY := 0
-    host := g.AddText("x0 y0 w" QNMD_DEFAULT_W " h" QNMD_DEFAULT_H)
+    g.BackColor := "000000" ; zero-alpha glass surface beneath WebView2
+    host := g.AddText("BackgroundTrans x0 y0 w" QNMD_DEFAULT_W " h" QNMD_DEFAULT_H)
 
     g.OnEvent("Size", QNMD_OnSize)
     g.OnEvent("Close", QNMD_Hide)
@@ -231,11 +212,14 @@ QNMD_Create() {
     }
     wv := wvc.CoreWebView2
     qnmd.wvc := wvc, qnmd.wv := wv
+    wvc.DefaultBackgroundColor := 0x00000000
 
     wv.Settings.AreDefaultContextMenusEnabled := true
 
     qnmd.nc := wv.NavigationCompleted(QNMD_OnNavCompleted)
     qnmd.wmr := wv.WebMessageReceived(QNMD_OnWebMessage)
+    qnmd.nwr := wv.NewWindowRequested(QNMD_OnNewWindowRequested)
+    qnmd.ns := wv.NavigationStarting(QNMD_OnNavStarting)
 
     htmlPath := QNMD_SELF_DIR "\assets\editor.html"
     wv.Navigate("file:///" StrReplace(htmlPath, "\", "/"))
@@ -246,6 +230,8 @@ QNMD_OnSize(thisGui, minMax, winW, winH) {
     global qnmd
     if (minMax = -1 || qnmd.gui = "")   ; ignore minimize
         return
+    if IsSet(IsExcludedWindow) && IsExcludedWindow(thisGui.Hwnd)
+        return
     try qnmd.host.Move(0, 0, winW, winH)
     try qnmd.wvc.Fill()
 }
@@ -254,35 +240,65 @@ QNMD_OnSettingChange(wParam, lParam, msg, hwnd) {
     global qnmd
     if (qnmd.gui = "")
         return
-    if (qnmd.themeMode != "auto")
-        return
     was := qnmd.dark
-    QNMD_DetectTheme()
-    if (was != qnmd.dark) {
-        QNMD_ApplyBackdrop(qnmd.gui.Hwnd, qnmd.dark)
+    if (qnmd.themeMode = "auto")
+        QNMD_DetectTheme()
+    if (was != qnmd.dark)
         try qnmd.wv.ExecuteScriptAsync("QN.setTheme(" (qnmd.dark ? "true" : "false") ")")
-    }
+    ; Transparency and accessibility changes also apply to manually selected themes.
+    QNMD_ApplyBackdrop(qnmd.gui.Hwnd, qnmd.dark)
 }
 
-QNMD_OnActivate(wParam, lParam, msg, hwnd) {
+QNMD_OnBackdropChange(wParam, lParam, msg, hwnd) {
     global qnmd
     if (qnmd.gui = "" || hwnd != qnmd.gui.Hwnd)
         return
-    if !DllCall("IsWindowVisible", "ptr", qnmd.gui.Hwnd)
-        return
+    ; WM_ACTIVATE arrives before the foreground-window change has completed.
+    SetTimer(QNMD_RefreshBackdrop, -1)
+}
 
-    state := wParam & 0xFFFF
-    if (state = 0) {
-        ; Window deactivated (lost focus) -> reduce opacity by 20%, capped below max (255)
-        unfocusedAlpha := Min(Round(qnmd.opacity * 0.8), 204)
-        WinSetTransparent(unfocusedAlpha, qnmd.gui.Hwnd)
-    } else {
-        ; Window activated (in focus) -> restore original configured opacity
-        if (qnmd.opacity >= 255)
-            WinSetTransparent("Off", qnmd.gui.Hwnd)
-        else
-            WinSetTransparent(qnmd.opacity, qnmd.gui.Hwnd)
+QNMD_RefreshBackdrop() {
+    global qnmd
+    if (qnmd.gui != "")
+        QNMD_ApplyBackdrop(qnmd.gui.Hwnd, qnmd.dark)
+}
+
+QNMD_InitPowerNotifications() {
+    global qnmd
+    ; Legacy Battery Saver and Windows 11 Energy Saver both suppress Acrylic.
+    status := Buffer(12, 0)
+    batterySaver := DllCall("GetSystemPowerStatus", "ptr", status) && NumGet(status, 3, "uchar") = 1
+    qnmd.powerSaving := Map("{E00958C0-C213-4ACE-AC77-FECCED2EEEA5}", batterySaver,
+        "{550E8400-E29B-41D4-A716-446655440000}", false)
+    qnmd.powerNotifications := []
+    for setting, _ in qnmd.powerSaving {
+        guid := Buffer(16, 0)
+        DllCall("ole32\CLSIDFromString", "wstr", setting, "ptr", guid)
+        handle := DllCall("RegisterPowerSettingNotification", "ptr", A_ScriptHwnd, "ptr", guid, "uint", 0, "ptr")
+        if handle
+            qnmd.powerNotifications.Push(handle)
     }
+}
+
+QNMD_ClearPowerNotifications(*) {
+    global qnmd
+    for handle in qnmd.powerNotifications
+        DllCall("UnregisterPowerSettingNotification", "ptr", handle)
+}
+
+QNMD_OnPowerChange(wParam, lParam, msg, hwnd) {
+    global qnmd
+    ; POWERBROADCAST_SETTING contains GUID, DWORD length, then DWORD state.
+    if (wParam != 0x8013 || !lParam || NumGet(lParam, 16, "uint") != 4)
+        return
+    guidText := Buffer(78, 0)
+    DllCall("ole32\StringFromGUID2", "ptr", lParam, "ptr", guidText, "int", 39)
+    setting := StrGet(guidText)
+    if !qnmd.powerSaving.Has(setting)
+        return
+    qnmd.powerSaving[setting] := NumGet(lParam, 20, "uint") != 0
+    if (qnmd.gui != "")
+        QNMD_ApplyBackdrop(qnmd.gui.Hwnd, qnmd.dark)
 }
 
 ; ---- WebView2 <-> AHK bridge --------------------------------------------------
@@ -293,17 +309,9 @@ QNMD_OnNavCompleted(sender, args) {
     content := ""
     try content := FileExist(QNMD_NOTE_FILE) ? FileRead(QNMD_NOTE_FILE, "UTF-8") : ""
     try qnmd.wv.ExecuteScriptAsync("QN.setTheme(" (qnmd.dark ? "true" : "false") ")")
-    QNMD_SyncTransparency()
+    try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(" (qnmd.backdrop ? "true" : "false") ")")
     try qnmd.wv.ExecuteScriptAsync("QN.loadNote(" QNMD_JSStr(content) ")")
     qnmd.ready := true
-}
-
-QNMD_SyncTransparency() {
-    global qnmd
-    if (qnmd.wv = "")
-        return
-    pct := Round((qnmd.opacity / 255) * 100)
-    try qnmd.wv.ExecuteScriptAsync("QN.setTransparency(" pct ")")
 }
 
 QNMD_OnWebMessage(sender, args) {
@@ -314,12 +322,33 @@ QNMD_OnWebMessage(sender, args) {
             QNMD_Hide()
             return
         }
+        if (InStr(text, "__QNMD_OPEN_URL__:") = 1) {
+            targetUrl := SubStr(text, 19)
+            if (targetUrl != "")
+                try Run(targetUrl)
+            return
+        }
         f := FileOpen(QNMD_NOTE_FILE, "w", "UTF-8")
         f.Write(text)
         f.Close()
     } catch Any {
         ; saving is best-effort; never interrupt the user
     }
+}
+
+QNMD_OnNewWindowRequested(sender, args) {
+    args.Handled := true
+    targetUri := args.Uri
+    if (targetUri != "")
+        try Run(targetUri)
+}
+
+QNMD_OnNavStarting(sender, args) {
+    uri := args.Uri
+    if InStr(uri, "editor.html")
+        return
+    args.Cancel := true
+    try Run(uri)
 }
 
 ; Escape a raw string into a double-quoted JS string literal argument.
@@ -375,6 +404,7 @@ QNMD_SetThemeMode(mode) {
     }
 
     try IniWrite(qnmd.themeMode, QNMD_INI, "theme", "mode")
+    QNMD_UpdateThemeMenu()
     if (qnmd.gui != "")
         QNMD_ApplyBackdrop(qnmd.gui.Hwnd, qnmd.dark)
     if (qnmd.wv != "")
@@ -397,31 +427,6 @@ QNMD_AdjustZoom(delta) {
         newZoom := Round(Min(Max(currentZoom + delta, 0.5), 3.0), 2)
         qnmd.wvc.ZoomFactor := newZoom
     }
-}
-
-; ---- opacity / transparency --------------------------------------------------
-QNMD_AdjustOpacity(delta) {
-    global qnmd, QNMD_INI
-    if (qnmd.gui = "" || !DllCall("IsWindowVisible", "ptr", qnmd.gui.Hwnd))
-        return
-
-    newAlpha := Min(Max(qnmd.opacity + delta, 128), 255)
-    if (newAlpha = qnmd.opacity)
-        return
-
-    qnmd.opacity := newAlpha
-    if WinActive("ahk_id " qnmd.gui.Hwnd) {
-        if (qnmd.opacity >= 255)
-            WinSetTransparent("Off", qnmd.gui.Hwnd)
-        else
-            WinSetTransparent(qnmd.opacity, qnmd.gui.Hwnd)
-    } else {
-        unfocusedAlpha := Min(Round(qnmd.opacity * 0.8), 204)
-        WinSetTransparent(unfocusedAlpha, qnmd.gui.Hwnd)
-    }
-
-    try IniWrite(qnmd.opacity, QNMD_INI, "window", "opacity")
-    QNMD_SyncTransparency()
 }
 
 ; ---- persistence ----------------------------------------------------------------
@@ -461,22 +466,42 @@ QNMD_RestoreGeometry() {
         }
     } catch Any {
     }
-
-    try {
-        op := IniRead(QNMD_INI, "window", "opacity", "255")
-        if (op != "")
-            qnmd.opacity := Min(Max(op + 0, 64), 255)
-    } catch Any {
-        qnmd.opacity := 255
-    }
 }
 
 ; ---- tray menu ------------------------------------------------------------------
+QNMD_BuildMenu(parentMenu) {
+    pluginMenu := Menu()
+    pluginMenu.Add("Show / Hide", QNMD_Toggle)
+    pluginMenu.Add("Theme Mode", QNMD_CreateThemeMenu())
+    parentMenu.Add("QuickNote MD", pluginMenu)
+}
+
+QNMD_CreateThemeMenu() {
+    global qnmd
+    QNMD_DetectTheme()
+    modeMenu := Menu()
+    modeMenu.Add("Auto (Follow Windows)", (*) => QNMD_SetThemeMode("auto"), "Radio")
+    modeMenu.Add("Light", (*) => QNMD_SetThemeMode("light"), "Radio")
+    modeMenu.Add("Dark", (*) => QNMD_SetThemeMode("dark"), "Radio")
+    qnmd.themeMenu := modeMenu
+    QNMD_UpdateThemeMenu()
+    return modeMenu
+}
+
+QNMD_UpdateThemeMenu() {
+    global qnmd
+    if (qnmd.themeMenu = "")
+        return
+    for mode, label in Map("auto", "Auto (Follow Windows)", "light", "Light", "dark", "Dark") {
+        if (qnmd.themeMode = mode)
+            qnmd.themeMenu.Check(label)
+        else
+            qnmd.themeMenu.Uncheck(label)
+    }
+}
+
 if QNMD_IsStandalone {
-    ThemeMenu := Menu()
-    ThemeMenu.Add("Auto (Follow System)", (*) => QNMD_SetThemeMode("auto"))
-    ThemeMenu.Add("Light Theme", (*) => QNMD_SetThemeMode("light"))
-    ThemeMenu.Add("Dark Theme", (*) => QNMD_SetThemeMode("dark"))
+    ThemeMenu := QNMD_CreateThemeMenu()
 
     A_TrayMenu.Delete()
     A_TrayMenu.Add("Show / Hide QuickNote MD`tWin+Alt+M", QNMD_Toggle)
@@ -495,13 +520,51 @@ if QNMD_IsStandalone {
 }
 
 QNMD_ApplyBackdrop(hwnd, isDark) {
+    global qnmd
+    if IsSet(IsExcludedWindow) && IsExcludedWindow(hwnd)
+        return
+    qnmd.backdrop := false
     try {
         ; DWMWA_USE_IMMERSIVE_DARK_MODE = 20
         darkVal := isDark ? 1 : 0
         DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 20, "int*", darkVal, "uint", 4)
 
-        ; DWMWA_SYSTEMBACKDROP_TYPE = 38, DWMSBT_MAINWINDOW (Mica) = 2
-        backdropType := 2
-        DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 38, "int*", backdropType, "uint", 4)
+        if !QNMD_CanUseBackdrop(hwnd) {
+            if (qnmd.wv != "")
+                try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(false)")
+            return
+        }
+
+        ; DWMSBT_TRANSIENTWINDOW = 3: Desktop Acrylic (Windows 11 22H2+).
+        ; Extend glass through the client area; never layer/fade the whole window.
+        margins := Buffer(16, 0)
+        NumPut("int", -1, margins)
+        frameResult := DllCall("dwmapi\DwmExtendFrameIntoClientArea", "ptr", hwnd, "ptr", margins, "int")
+        backdropType := 3
+        backdropResult := DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 38, "int*", backdropType, "uint", 4, "int")
+        qnmd.backdrop := (frameResult = 0 && backdropResult = 0)
     }
+    ; Unsupported systems keep the page's solid theme background.
+    if (qnmd.wv != "")
+        try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(" (qnmd.backdrop ? "true" : "false") ")")
+}
+
+QNMD_CanUseBackdrop(hwnd) {
+    global qnmd
+    if !WinActive("ahk_id " hwnd)
+        return false
+    for _, saving in qnmd.powerSaving {
+        if saving
+            return false
+    }
+    try {
+        if !RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1)
+            return false
+    }
+    highContrast := Buffer(A_PtrSize = 8 ? 16 : 12, 0)
+    NumPut("uint", highContrast.Size, highContrast)
+    if DllCall("SystemParametersInfo", "uint", 0x42, "uint", highContrast.Size, "ptr", highContrast, "uint", 0)
+        && (NumGet(highContrast, 4, "uint") & 1)
+        return false
+    return true
 }

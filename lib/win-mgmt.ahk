@@ -44,8 +44,8 @@ global GESTURE_LONG_TIME := 200 ; Minimum milliseconds for a "down" gesture to a
 ; ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ; Pose the active window
 ^!#/:: SqueezeAndPose(70)                 ; [Ctrl/^] [Alt/⌥] ⊞ /: Resize to 70% of the screen and center
-^!#,:: SqueezeAndPose(0, -5)              ; [Ctrl/^] [Alt/⌥] ⊞ <: Decrease size by 5% of the screen
-^!#.:: SqueezeAndPose(0, 5)               ; [Ctrl/^] [Alt/⌥] ⊞ >: Increase size by 5% of the screen
+^!#-:: SqueezeAndPose(0, -5)              ; Ctrl + Alt + Win + Minus: shrink by 5%
+^!#=:: SqueezeAndPose(0, 5)               ; Ctrl + Alt + Win + Equals: enlarge by 5%
 
 ; Move the active window (IJKL Right WASD style)
 ^!#i::MoveActiveWindow(0, -50)            ; [Ctrl/^] [Alt/⌥] ⊞ [I]: Move window up
@@ -255,8 +255,8 @@ HandleWindowResize() {
     ; ╰───────────────────────────────────────────────────────────────────────────────────────────────╯
     MouseGetPos(&startX, &startY, &window_id)
 
-    if IsDesktop(window_id) || WinGetMinMax(window_id)
-        return ; Abort on desktop or maximized windows
+    if IsExcludedWindow(window_id) || IsDesktop(window_id) || WinGetMinMax(window_id)
+        return ; Abort on excluded, desktop, or maximized windows
 
     WinGetPos(&winX, &winY, &winW, &winH, window_id)
 
@@ -444,6 +444,11 @@ IsExcludedWindow(active_hwnd) {
     ; │ Checks if a window should be ignored by this script to prevent unintended behavior.                         │
     ; ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
     if !active_hwnd
+        return true
+
+    if IsSet(MWS_AboutDlg) && IsObject(MWS_AboutDlg.gui) && active_hwnd = MWS_AboutDlg.gui.Hwnd
+        return true
+    if IsSet(MWS_SettingsDlg) && IsObject(MWS_SettingsDlg.gui) && active_hwnd = MWS_SettingsDlg.gui.Hwnd
         return true
 
     winClass := WinGetClass(active_hwnd)

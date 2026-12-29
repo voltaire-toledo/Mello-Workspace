@@ -18,8 +18,13 @@
 param(
     [string]$SourceDir = "C:\Mello-Source",
     [string]$StagingDir = "C:\Mello-Test",
+    [string]$OutputDir = "",
+    [ValidateSet("install", "func")]
+    [string]$Suite = "install",
     [switch]$Unattended
 )
+$script:testResults = @()
+if ($OutputDir) { Start-Transcript -Path (Join-Path $OutputDir "guest-console.log") -Force | Out-Null }
 
 $ErrorActionPreference = "Continue"
 
@@ -51,6 +56,7 @@ function Assert-Test {
     Write-Host -NoNewline "[-] $Name ... "
     try {
         $result = & $Condition
+        $script:testResults += [pscustomobject]@{ name = $Name; status = $(if ($result) { "PASS" } else { "FAIL" }); details = $Details }
         if ($result) {
             Write-Host "[PASS]" -ForegroundColor Green
             if ($Details) { Write-Host "    $Details" -ForegroundColor DarkGray }
@@ -64,6 +70,7 @@ function Assert-Test {
     catch {
         Write-Host "[ERROR]" -ForegroundColor Red
         Write-Host "    Exception: $($_.Exception.Message)" -ForegroundColor Red
+        $script:testResults += [pscustomobject]@{ name = $Name; status = "ERROR"; details = $_.Exception.Message }
         $script:testsFailed++
     }
 }
@@ -168,6 +175,18 @@ Assert-Test -Name "HKCU Registry User Isolation Verified" -Condition {
     return ($readVal -eq "OK")
 } -Details "HKCU user registry write/read operations verified"
 
+# --- Stage 6: Functional tests (optional) ---
+if ($Suite -eq "func") {
+    Write-Host ""
+    Write-Host "--- Stage 6: Functional Tests ---" -ForegroundColor Magenta
+    $funcScript = Join-Path $StagingDir "tests\sandbox\func-tests.ps1"
+    if (Test-Path $funcScript) {
+        . $funcScript -StagingDir $StagingDir -OutputDir $OutputDir
+    } else {
+        Assert-Test -Name "Functional test script present" -Condition { $false } -Details $funcScript
+    }
+}
+
 # --- Test Summary Report ---
 Write-Host ""
 Write-Host "================================================================" -ForegroundColor Cyan
@@ -205,6 +224,20 @@ Status:          $(if ($testsFailed -eq 0) { "SUCCESS / ALL TESTS PASSED" } else
     Set-Content -Path $logFile -Value $logContent -Encoding UTF8
     Write-Host "[-] Test results written to Desktop: $logFile" -ForegroundColor DarkGray
 } catch {}
+
+if ($OutputDir) {
+    try {
+        [pscustomobject]@{ passed = $testsPassed; failed = $testsFailed; suite = $Suite; tests = $script:testResults } |
+            ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $OutputDir "results.json.tmp") -Encoding UTF8
+        Stop-Transcript | Out-Null
+        Move-Item (Join-Path $OutputDir "results.json.tmp") (Join-Path $OutputDir "results.json") -Force
+    } catch {}
+}
+
+if ($Unattended) {
+    Start-Sleep -Seconds 8   # let the host read results.json
+    shutdown.exe /s /t 0
+}
 
 if (!$Unattended) {
     Write-Host "Windows Sandbox is currently running interactively." -ForegroundColor Yellow

@@ -28,7 +28,7 @@ Whether you are a developer, power user, or managing ADHD focus and time blindne
 
 toc::[]
 
-== 🌟 What Mello-Workspace Does for You
+== What Mello-Workspace Does for You
 
 * **Perfect Window Snapping:** Stop wrestling with window borders. Press kbd:[Alt+Win+P] to turn your Numpad into a spatial 9-zone screen controller. One tap snaps your window to the exact half, quarter, or center of your display.
 * **Floating QuickNote MD Scratchpad:** Need to jot down a quick idea or paste an image? Press kbd:[Win+Ctrl+M] or kbd:[Win+Alt+M] to summon an instant Markdown scratchpad powered by Edge WebView2. It auto-dims when you switch tasks and remembers your notes automatically.
@@ -43,7 +43,7 @@ MWS operates quietly in the Windows background without requiring admin rights fo
 
 ---
 
-== 🚀 One-Step Installation
+== One-Step Installation
 
 The easiest way to get started is with our automated PowerShell installer. It downloads the required files, configures AutoHotkey v2 into a self-contained folder, creates your Start Menu shortcut, and launches MWS immediately.
 
@@ -59,7 +59,7 @@ irm https://raw.githubusercontent.com/voltaire-toledo/Mello-Workspace/main/Mello
 MWS installs safely into `%LOCALAPPDATA%\Mello-Workspace` without polluting system directories. A Start Menu shortcut is automatically registered under `Programs > Mello`.
 ====
 
-=== 🛠️ Advanced & Developer Setup
+=== Advanced & Developer Setup
 [%collapsible]
 ====
 If you prefer managing the repository via Git or contributing to features:
@@ -84,7 +84,9 @@ task setup
 
 ---
 
-== ⌨️ Getting Started: Your First Shortcuts
+== Getting Started: Your First Shortcuts
+
+Left-click or right-click the Mello-Workspace tray icon to refresh its status and open the same menu.
 
 Once installed, try these essential shortcuts to experience how MWS streamlines your day:
 
@@ -108,7 +110,7 @@ Once installed, try these essential shortcuts to experience how MWS streamlines 
 | Summons the floating Markdown scratchpad. Press kbd:[Alt+V] to switch between Edit and View modes, or kbd:[Esc] to hide.
 
 .2+| *Quick Launchers*
-| kbd:[Ctrl+Alt+T]
+| kbd:[Win+Enter]
 | Launches or switches to Windows Terminal (with smart shell fallbacks).
 
 | Double-tap kbd:[RCtrl]
@@ -124,11 +126,11 @@ Once installed, try these essential shortcuts to experience how MWS streamlines 
 
 ---
 
-== 🔍 Feature Deep Dive
+== Feature Deep Dive
 
 Click any section below to expand detailed guides, diagrams, and cheatsheets.
 
-=== 🪟 Spatial Window Snapping & Mouse Gestures
+=== Spatial Window Snapping & Mouse Gestures
 [%collapsible]
 ====
 Stop dragging windows across screens. MWS gives you two effortless ways to organize your workspace:
@@ -187,7 +189,7 @@ Bottom-Right Corner
 | kbd:[Ctrl+Alt+Win+MButton] Drag Left / Right
 | Snap window to Left or Right display half.
 
-| kbd:[Ctrl+Alt+Win+MButton] Drag Diagonals (↖ ↗ ↙ ↘)
+| kbd:[Ctrl+Alt+Win+MButton] Drag Diagonals (NW, NE, SW, SE)
 | Snap window to corresponding quarter corner.
 
 | kbd:[Ctrl+Alt+Win+MButton] Click (no drag)
@@ -195,7 +197,7 @@ Bottom-Right Corner
 |===
 ====
 
-=== 📝 QuickNote MD (Floating Markdown Scratchpad)
+=== QuickNote MD (Floating Markdown Scratchpad)
 [%collapsible]
 ====
 QuickNote MD provides a distraction-free scratchpad built directly into Windows using Microsoft Edge WebView2 and Marked.js.
@@ -215,7 +217,7 @@ QuickNote MD provides a distraction-free scratchpad built directly into Windows 
 * **Auto-Save:** Notes and window positions are saved automatically to `%APPDATA%\Mello-Workspace\QuickNoteMD\`.
 ====
 
-=== 🔤 Smart Text Automation & Pseudographics
+=== Smart Text Automation & Pseudographics
 [%collapsible]
 ====
 Type short triggers anywhere in Windows to instantly expand Unicode diagrams, heavy directory trees, Kaomojis, and dynamic timestamps.
@@ -276,18 +278,36 @@ Type short triggers anywhere in Windows to instantly expand Unicode diagrams, he
 | `:keyctrl` / `:keyalt` / `:keyshift`
 | `∧` / `⌥` / `⇧`
 
-.1+| *Dynamic Timestamps*
+.5+| *Dynamic Timestamps*
 | `:yyyy` / `:yy` / `:mm` / `:dd`
 | `2026` / `26` / `08` / `26`
 | Inserts current date components from system clock
+
+| `:today` / `:tmrw` / `:yest` / `:dlong` / `:dus` / `:dshort`
+| `2026-12-22` / `2026-12-23` / `2026-12-21` / `Tuesday, December 22, 2026` / `12/22/2026` / `Dec 22`
+| Common date formats (`:tomorrow` also works)
+
+| `:mon` … `:sun` / `:lmon` … `:lsun`
+| `:fri` -> `2026-12-25`
+| Next (or, with `l`, previous) occurrence of a weekday; never today
+
+| `:now` / `:now12` / `:ts` / `:tsz`
+| `14:30` / `2:30 PM` / `2026-12-22 14:30` / `2026-12-22T14:30:00-05:00`
+| Times and timestamps (`:tsz` is ISO 8601 with UTC offset)
+
+| `:ET` / `:CT` / `:MT` / `:PT` / `:tz`
+| `EST` or `EDT`, ...
+| US time zone abbreviations, DST-aware; `:tz` gives the local Windows zone
 
 .1+| *Interactive Cheatsheet*
 | `:Hotstrings`
 2+| Displays a popup quick-reference table of all pseudographic characters
 |===
+
+For date and time hotstrings, type the trigger followed by a space or punctuation to expand it. Dates and times use the PC's local clock. Weekday triggers always select another day: on a Friday, `:fri` is the following Friday and `:lfri` is the previous Friday. The US zone triggers use US daylight-saving rules; `:tz` uses the local Windows time zone. The Help dashboard also lists these shortcuts.
 ====
 
-=== 🖱️ Logitech G502X Adaptive Mouse Profiles
+=== Logitech G502X Adaptive Mouse Profiles
 [%collapsible]
 ====
 If you use a gaming mouse with extra buttons (like the **Logitech G502X Lightspeed**), MWS automatically adapts onboard F13–F24 signals based on your active application.
@@ -337,7 +357,7 @@ image::assets/images/g502x-lightspeed-gallery-2-white.webp[Logitech G502X Top Pr
 |===
 ====
 
-=== 💻 System Tray & ThisPC Diagnostics Dashboard
+=== System Tray & ThisPC Diagnostics Dashboard
 [%collapsible]
 ====
 MWS lives quietly in your system tray, featuring an adaptive icon that shows your current session mode (Standard, Remote Desktop / RDP, macOS keyboard mapping mode, or Paused).
@@ -356,7 +376,12 @@ Hit kbd:[Ctrl+Alt+Win+F1] to open the **Help & About** dashboard:
 
 ---
 
-== ⚙️ Make It Your Own
+The search launcher opens with kbd:[Win+Alt+L]. Type part of an application or command name, use the Up and Down arrows and Enter, or click a result. It includes the named commands from kbd:[Win+Alt+O] as well as applications from Windows AppsFolder.
+
+== Make It Your Own
+
+Open Settings from the tray and use the *Core* tab to preview a startup sound by selecting it; select *Save* to keep the choice. Select *Hotkeys* and click an action’s shortcut to record a replacement, or clear it to disable the action. Shortcut labels group modifier keys together and place a plus sign before the final key. Reset restores its default. The Settings, About, Reload, and Suspend/Resume shortcuts are fixed. Changes apply immediately and are stored in `%AppData%\Mello-Workspace\settings.json`. The Window Management tab lists its fixed keyboard shortcuts and mouse gestures. Other fixed or application-specific shortcuts are not editable in the Hotkeys tab.
+
 
 MWS is designed so you can add your own personal shortcuts and hotstrings without editing core files or creating merge conflicts.
 
@@ -380,41 +405,41 @@ Always put your personal macros in `custom/_custom_functions.ahk` or `.mslrc.ahk
 
 ---
 
-== 📂 Project Layout
+== Project Layout
 
 [source,text]
 ----
 VT-Mello-Workspace/
-├── 📄 Mello-Workspace.ahk       <-- Main application entry point & startup orchestrator
-├── 📄 Mello-Workspace.ps1       <-- One-liner installer & local deployment script
-├── 📄 CHANGELOG.adoc            <-- Version history & release notes
-├── 📄 README.adoc               <-- User guide & documentation
-├── 📁 ahkbin/                   <-- Portable AutoHotkey v2 binaries & WindowSpy
-├── 📁 assets/                   <-- Icons, audio assets, and UI imagery
-├── 📁 custom/                   <-- Personal hotkeys & snippets (ignored by Git)
-│   └── 📄 _custom_functions.ahk
-├── 📁 lib/                      <-- Core modular libraries
-│   ├── 📄 apps.ahk              <-- App launchers, shell automation & terminal cascade
-│   ├── 📄 apps-hk.ahk           <-- App-specific hotkeys & Logitech G502X routing
-│   ├── 📄 dlg-help.ahk          <-- Help GUI & ThisPC telemetry dashboard
-│   ├── 📄 hk-mgmt.ahk           <-- Hotkey parsing, formatting & string normalization
-│   ├── 📄 hotkeys.ahk           <-- Core system shortcuts & suspend exemptions
-│   ├── 📄 hotstr.ahk            <-- Unicode boxes, heavy trees, kaomojis & date stamps
-│   ├── 📄 mcursor.ahk           <-- Real-time cursor scaling engine
-│   ├── 📄 triggrd.ahk           <-- Modal sequence HUD & grid management
-│   ├── 📄 traymenu.ahk          <-- Context-aware system tray & theme engine
-│   └── 📄 win-mgmt.ahk          <-- Window snapping, sizing & mouse gestures
-├── 📁 plugins/                  <-- Modular application plugins
-│   └── 📁 QuickNoteMD/          <-- WebView2 floating Markdown scratchpad
-│       ├── 📄 QuickNoteMD.ahk   <-- Plugin entry point & IPC bridge
-│       ├── 📁 assets/           <-- HTML editor, Marked.js & icons
-│       └── 📁 vendor/           <-- WebView2 loader DLLs & AHK wrappers
-└── 📁 scripts/                  <-- Developer provisioning & testing scripts
+├── Mello-Workspace.ahk         <-- Main application entry point & startup orchestrator
+├── Mello-Workspace.ps1         <-- One-liner installer & local deployment script
+├── CHANGELOG.adoc              <-- Version history & release notes
+├── README.adoc                 <-- User guide & documentation
+├── ahkbin/                     <-- Portable AutoHotkey v2 binaries & WindowSpy
+├── assets/                     <-- Icons, audio assets, and UI imagery
+├── custom/                     <-- Personal hotkeys & snippets (ignored by Git)
+│   └── _custom_functions.ahk
+├── lib/                        <-- Core modular libraries
+│   ├── apps.ahk                <-- App launchers, shell automation & terminal cascade
+│   ├── apps-hk.ahk             <-- App-specific hotkeys & Logitech G502X routing
+│   ├── dlg-help.ahk            <-- Help GUI & ThisPC telemetry dashboard
+│   ├── hk-mgmt.ahk             <-- Hotkey parsing, formatting & string normalization
+│   ├── hotkeys.ahk             <-- Core system shortcuts & suspend exemptions
+│   ├── hotstr.ahk              <-- Unicode boxes, heavy trees, kaomojis & date stamps
+│   ├── mcursor.ahk             <-- Real-time cursor scaling engine
+│   ├── triggrd.ahk             <-- Modal sequence HUD & grid management
+│   ├── traymenu.ahk            <-- Context-aware system tray & theme engine
+│   └── win-mgmt.ahk            <-- Window snapping, sizing & mouse gestures
+├── plugins/                    <-- Modular application plugins
+│   └── QuickNoteMD/            <-- WebView2 floating Markdown scratchpad
+│       ├── QuickNoteMD.ahk     <-- Plugin entry point & IPC bridge
+│       ├── assets/             <-- HTML editor, Marked.js & icons
+│       └── vendor/             <-- WebView2 loader DLLs & AHK wrappers
+└── scripts/                    <-- Developer provisioning & testing scripts
 ----
 
 ---
 
-== 📜 License & Acknowledgements
+== License & Acknowledgements
 
 * **License:** Licensed under the link:LICENSE[GNU General Public License v2.0 (GPLv2)].
 * **AutoHotkey:** Powered by the link:https://www.autohotkey.com/[AutoHotkey v2] language.

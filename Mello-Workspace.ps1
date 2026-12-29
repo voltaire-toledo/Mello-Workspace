@@ -20,11 +20,11 @@ $AHKExecutableName = "AutoHotkey32.exe"
 $AHKBinPath = Join-Path -Path $InstallDir -ChildPath "ahkbin"
 $Arguments = Join-Path -Path $InstallDir -ChildPath "$ThisAppName.ahk"
 $Description = "Start $ThisAppName"
-$IconPath = Join-Path -Path $InstallDir -ChildPath "assets\icons\$ThisAppName.ico"
+$IconPath = Join-Path -Path $InstallDir -ChildPath "assets\icons\MWS.ico"
 $StartMenuFolderName = "Mello"
 $AHKZipUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.19/AutoHotkey_2.0.19.zip"
 $AHKZipPath = Join-Path -Path $InstallDir -ChildPath "AutoHotkey.zip"
-$RepoZipUrl = "https://github.com/voltaire-toledo/Mello-Workspace.Local/archive/refs/heads/main.zip"
+$RepoZipUrl = "https://github.com/voltaire-toledo/Mello-Workspace/archive/refs/heads/main.zip"
 $RepoZipPath = Join-Path $env:TEMP "$ThisAppName-main.zip"
 $TempExtractPath = Join-Path $env:TEMP "$ThisAppName-extract"
 $StartMenuPath = [Environment]::GetFolderPath("StartMenu")
@@ -291,7 +291,7 @@ function Run-FromLocal {
   $AHKBinPath = Join-Path -Path $InstallDir -ChildPath "ahkbin"
   $AHKZipPath = Join-Path -Path $InstallDir -ChildPath "AutoHotkey.zip"
   $Arguments = Join-Path -Path $InstallDir -ChildPath "$ThisAppName.ahk"
-  $IconPath = Join-Path -Path $InstallDir -ChildPath "assets\icons\$ThisAppName.ico"
+  $IconPath = Join-Path -Path $InstallDir -ChildPath "assets\icons\MWS.ico"
   $TargetPath = Join-Path -Path $InstallDir -ChildPath $ShortcutExecutableName
 
   # Ensure AutoHotkey is downloaded and extracted to the local ahkbin.

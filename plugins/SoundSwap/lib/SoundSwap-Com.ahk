@@ -227,6 +227,8 @@ SWAP_GetDeviceById(deviceId) {
 ; Reads the current Windows default endpoint for the console role. Windows can change this
 ; outside SoundSwap (notably when an RDP session creates a Remote Audio endpoint).
 SWAP_GetDefaultDeviceId(kind) {
+  if !SWAP_IsAudioServiceRunning()
+    return ""
   try {
     devEnum := ComObject(SWAP_Guid.CLSID_MMDeviceEnumerator, SWAP_Guid.IID_IMMDeviceEnumerator)
     pDevice := 0
@@ -244,10 +246,12 @@ SWAP_GetDefaultDeviceId(kind) {
 ; switch is respected everywhere — every third-party sound-switcher does the same.
 ; Returns true on success, false on failure (caller treats false as "skip, don't hang").
 SWAP_SetDefaultDevice(deviceId) {
+  if !SWAP_IsAudioServiceRunning()
+    return false
   try {
     policyConfig := ComObject(SWAP_Guid.CLSID_PolicyConfigClient, SWAP_Guid.IID_IPolicyConfig)
-    ; IPolicyConfig::SetDefaultEndpoint(LPCWSTR wszDeviceId, ERole eRole) — vtable slot 10 on the
-    ; Windows 10/11 IPolicyConfig layout (undocumented; NOT the same slot as the Vista interface).
+    ; IPolicyConfig::SetDefaultEndpoint(LPCWSTR wszDeviceId, ERole eRole) — vtable slot 13 on the
+    ; Windows 10/11 IPolicyConfig layout (IUnknown 0..2 + 10 methods = slot 13; undocumented).
     ; VERIFY THIS OFFSET on a real machine before relying on it — see ADR-0001/ADR-0003 and the
     ; task-17 architecture note: this is the single highest fragility point in the whole plugin.
     ok := true
@@ -260,4 +264,93 @@ SWAP_SetDefaultDevice(deviceId) {
   } catch {
     return false
   }
+}
+
+; Queries mute state across all active capture (microphone) endpoints via IAudioEndpointVolume.
+; Returns { count, mutedCount, allMuted, anyMuted }.
+SWAP_GetAllCaptureMuteState() {
+  res := { count: 0, mutedCount: 0, allMuted: false, anyMuted: false }
+  if !SWAP_IsAudioServiceRunning()
+    return res
+  try {
+    devEnum := ComObject(SWAP_Guid.CLSID_MMDeviceEnumerator, SWAP_Guid.IID_IMMDeviceEnumerator)
+    pCollection := 0
+    hr := ComCall(3, devEnum, "int", SWAP_eCapture, "uint", SWAP_DEVICE_STATE_ACTIVE, "ptr*", &pCollection)
+    if (hr != 0) || !pCollection
+      return res
+    collection := ComValue(13, pCollection)
+
+    count := 0
+    ComCall(3, collection, "uint*", &count)
+    iidVol := SWAP_GuidToBuf(SWAP_Guid.IID_IAudioEndpointVolume)
+
+    Loop count {
+      pDevice := 0
+      ComCall(4, collection, "uint", A_Index - 1, "ptr*", &pDevice)
+      if !pDevice
+        continue
+      device := ComValue(13, pDevice)
+
+      pVol := 0
+      ; IMMDevice::Activate (slot 3), CLSCTX_ALL = 0x17
+      hrAct := ComCall(3, device, "ptr", iidVol, "uint", 0x17, "ptr", 0, "ptr*", &pVol)
+      if (hrAct != 0) || !pVol
+        continue
+      vol := ComValue(13, pVol)
+
+      isMuted := 0
+      ; IAudioEndpointVolume::GetMute (slot 15)
+      if (ComCall(15, vol, "int*", &isMuted) = 0) {
+        res.count += 1
+        if (isMuted != 0)
+          res.mutedCount += 1
+      }
+    }
+    res.allMuted := (res.count > 0 && res.mutedCount = res.count)
+    res.anyMuted := (res.mutedCount > 0)
+  } catch {
+  }
+  return res
+}
+
+; Sets mute state (true = mute, false = unmute) on all active capture (microphone) endpoints.
+; Returns { count, changed }.
+SWAP_SetAllCaptureMute(muteBool) {
+  res := { count: 0, changed: 0 }
+  if !SWAP_IsAudioServiceRunning()
+    return res
+  try {
+    devEnum := ComObject(SWAP_Guid.CLSID_MMDeviceEnumerator, SWAP_Guid.IID_IMMDeviceEnumerator)
+    pCollection := 0
+    hr := ComCall(3, devEnum, "int", SWAP_eCapture, "uint", SWAP_DEVICE_STATE_ACTIVE, "ptr*", &pCollection)
+    if (hr != 0) || !pCollection
+      return res
+    collection := ComValue(13, pCollection)
+
+    count := 0
+    ComCall(3, collection, "uint*", &count)
+    iidVol := SWAP_GuidToBuf(SWAP_Guid.IID_IAudioEndpointVolume)
+    muteInt := muteBool ? 1 : 0
+
+    Loop count {
+      pDevice := 0
+      ComCall(4, collection, "uint", A_Index - 1, "ptr*", &pDevice)
+      if !pDevice
+        continue
+      device := ComValue(13, pDevice)
+
+      pVol := 0
+      hrAct := ComCall(3, device, "ptr", iidVol, "uint", 0x17, "ptr", 0, "ptr*", &pVol)
+      if (hrAct != 0) || !pVol
+        continue
+      vol := ComValue(13, pVol)
+
+      res.count += 1
+      ; IAudioEndpointVolume::SetMute (slot 14)
+      if (ComCall(14, vol, "int", muteInt, "ptr", 0) = 0)
+        res.changed += 1
+    }
+  } catch {
+  }
+  return res
 }

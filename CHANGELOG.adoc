@@ -1,4 +1,7 @@
 = Mello-Workspace (MWS) - Changelog
+
+* Fixed the window management trigger's numpad lookup and corrected the About dialog changelog link.
+* Clarified date and time hotstring usage in the README.
 :toc:
 :toclevels: 2
 :icons: font
@@ -7,11 +10,47 @@
 
 All notable changes to the *Mello-Workspace* (MWS) project are documented in this file.
 
+== [0.6] - In Development
+
+* Settings groups modifier key labels without plus signs, retaining the plus before the final key.
+
+=== Changes - 2026-12-27
+
+* Improved the Window Management shortcut reference with keycap labels and a numpad icon.
+
+* Added a shortcut recorder to Settings, with conflict checks and an option to clear a binding. The Settings, About, Reload, and Suspend/Resume shortcuts remain fixed.
+
+* Renamed the Settings MelloWS tab to Core and added a preview when choosing a startup sound.
+
+* Fixed search launcher selection and launching. Arrow keys and Enter navigate results, clicking opens a result, and the Win+Alt+O commands are included.
+* Settings lists configurable built-in actions with live binding, disable, and reset controls. The Window Management tab lists its keyboard and mouse gestures.
+
+* Both tray clicks now refresh the icon and preserve the red paused icon. The tooltip keeps the original startup duration.
+
+=== Changes - 2026-12-22
+
+* **Date and time hotstrings (TASK-51):** Added `:today`, `:tmrw`/`:tomorrow`, `:yest`, `:dlong`, `:dus`, `:dshort`, weekday triggers `:mon`…`:sun` (next) and `:lmon`…`:lsun` (previous), times `:now`, `:now12`, `:ts`, `:tsz`, and DST-aware zone abbreviations `:ET`, `:CT`, `:MT`, `:PT`, `:tz`. Helpers live in the new `lib/datetime.ahk` and are unit-tested.
+** Weekday triggers never return today: on a Friday, `:fri` gives next Friday. Default date format is ISO (`yyyy-MM-dd`).
+** `:ET`/`:CT`/`:MT`/`:PT` give the current `xST`/`xDT` abbreviation using the US rule (2nd Sunday of March to 1st Sunday of November, switching at 02:00 local time), whatever the PC's own zone is. Arizona is not special-cased.
+** `:tz` reads the local Windows zone (`GetTimeZoneInformation`) and abbreviates its name by initials, which is exact for US zones and approximate elsewhere.
+** `:tsz` gives ISO 8601 with the local UTC offset, e.g. `2026-12-22T14:30:00-05:00`.
+** The new hotstrings type with `SendText` rather than the clipboard, so they don't add the paste helper's 500 ms delay or touch the clipboard.
+** Listed in the Help dialog and `README.adoc`. 17 unit tests added (Passed=30, Failed=0).
+* **Agent instructions:** `AGENTS.md` is now the single, canonical instruction file for all agent harnesses (Claude Code reads it natively when no `CLAUDE.md` exists). Merged and corrected the old `CLAUDE.md` content (current module list, `.ai/.backlog/` path, verify commands, `.githooks/` setup), fixed the `CORE-LAWS.md` import path, aligned the persona header with the newer scaffolds, and noted that `backlog` must be run from `.ai/`. Removed `CLAUDE.md` and `GEMINI.md`.
+
+=== Changes - 2026-12-15
+
+* **Application launchers:** Updated the Win+Alt+O launcher with a Mello logo, persistent key prompt, Escape close behavior, invalid-key feedback, and a Herdr entry. Added the Win+Alt+L beta launcher with fuzzy search over `shell:AppsFolder` and registered Mello actions, selectable results, click-to-launch, and Enter launch.
+* **Launch feedback:** App launch splashes now wait for a visible taskbar window before closing, including Calculator and Windows Terminal paths.
+* **Dialogs:** Set About, Settings, and launcher windows to fixed sizes. Updated the Help/About artwork to the Mello keycap logo and improved beta launcher field colors.
+* **Tray interaction and icons:** Added left-click access to the tray menu. Added distinct icons for AutoHotkey Native Tools, Edit Script, Reload, QuickNoteMD, SoundSwap, Options, and Settings.
+* **Options submenu:** Added a 1-8 mouse cursor size cycle with a green pointer icon, removed mouse speed entries, and enabled theme, taskbar auto-hide, and desktop icon toggles.
+
 == [0.5] - 2026-09-19 (September Release)
 
 Major architecture and plugin release introducing the standalone-capable **SoundSwap** audio endpoint switcher (`plugins/SoundSwap/`), automated **Windows Sandbox testing harness** (`tests/sandbox/`), the declarative **Trigger** HUD and hotstring system refactor, Chrome/Electron/Tauri application catch-all hotkeys, script persistence hardening, and Help-About dialog modernizations.
 
-=== 📊 Release 0.5 Subsystem Overview
+=== Release 0.5 Subsystem Overview
 
 [cols="^1,^1,2,3", options="header"]
 |===
@@ -42,9 +81,9 @@ Major architecture and plugin release introducing the standalone-capable **Sound
 | System notification area & dialogs
 |===
 
-=== ⌨️ Detailed Feature Breakdown
+=== Detailed Feature Breakdown
 
-==== 🎧 SoundSwap: Audio Device Switcher Plugin (TASK-17, TASK-32)
+==== SoundSwap: Audio Device Switcher Plugin (TASK-17, TASK-32)
 * **Core Audio COM Architecture (`plugins/SoundSwap/`):**
 ** Seamlessly cycles playback (`eRender`) and recording (`eCapture`) endpoints via dedicated hotkeys without opening Windows Settings.
 ** Directly addresses the Windows 11 `IPolicyConfig` COM interface (slot 10) for instant default audio routing without shell UI flickering.
@@ -56,7 +95,7 @@ Major architecture and plugin release introducing the standalone-capable **Sound
 ** Standalone GUI configuration dialog accessible via the System Tray (`Plugins -> SoundSwap -> Settings`).
 ** Named Win32 Mutex guard (`Local\MelloWorkspace_SoundSwap_Mutex`) preventing race conditions and duplicate hotkey conflicts when launched standalone alongside `#Include` runs.
 
-==== 🧪 Windows Sandbox Automated Test Harness (TASK-26)
+==== Windows Sandbox Automated Test Harness (TASK-26)
 * **Isolated Environment Verification (`tests/sandbox/`):**
 ** Introduced `mello-sandbox.wsb` configuration mounting host workspaces into an isolated Windows Sandbox with automated startup execution.
 ** `guest-runner.ps1` staging suite:
@@ -66,16 +105,16 @@ Major architecture and plugin release introducing the standalone-capable **Sound
 *** Verifies resident process health, working set footprint, and HKCU registry isolation.
 *** Emits test reports to Desktop (`mello-test-results.log`) with automated summary metrics.
 
-==== ⚡ Trigger HUD System & Naming Refactor (TASK-30)
+==== Trigger HUD System & Naming Refactor (TASK-30)
 * **Declarative Hotstring HUD (`lib/triggrd.ahk`):**
 ** Deprecated and purged legacy "arpeggio" naming conventions in favor of the standardized **Trigger** engine.
 ** Restructured visual HUD layouts into declarative nested array matrices for immediate render performance and maintainable key-combination definitions.
 
-==== 🌐 Uniform Chrome/Electron/Tauri Hotkey Layer
+==== Uniform Chrome/Electron/Tauri Hotkey Layer
 * **Cross-Application Support (`lib/apps-hk.ahk`):**
 ** Added `ahk_class Chrome_WidgetWin_1` umbrella rule ensuring consistent paste-as-plain-text (kbd:[Ctrl+Shift+V]), tab switching (kbd:[Ctrl+Tab] / kbd:[Ctrl+Shift+Tab]), and read-aloud controls across Google Chrome, Brave, VS Code, Discord, Slack, and Tauri webview apps.
 
-==== 🛡️ Script Persistence & Context Isolation Hardening
+==== Script Persistence & Context Isolation Hardening
 * **Runtime Stability:**
 ** Added explicit `Persistent()` call in `Mello-Workspace.ahk` to eliminate intermittent script suspension or premature exit when no active GUI windows are open.
 ** Enforced strict dynamic `#HotIf` resets preventing application-specific hotkey contexts from bleeding into global system actions or plugin tray menus.
@@ -85,7 +124,7 @@ Major architecture and plugin release introducing the standalone-capable **Sound
 
 Major feature and architecture release introducing the WebView2-powered QuickNote MD markdown scratchpad, comprehensive hardware and network telemetry in the ThisPC dashboard, dynamic terminal resolution with fallback cascade, registry-backed startup sound controls, heavy Unicode diagramming hotstrings, and AsciiDoc documentation overhaul.
 
-=== 📊 Release 0.4 Subsystem Overview
+=== Release 0.4 Subsystem Overview
 
 [cols="^1,^1,2,3", options="header"]
 |===
@@ -126,9 +165,9 @@ Major feature and architecture release introducing the WebView2-powered QuickNot
 | Repository documentation
 |===
 
-=== ⌨️ Detailed Feature Breakdown
+=== Detailed Feature Breakdown
 
-==== 📝 QuickNote MD (WebView2 Markdown Scratchpad)
+==== QuickNote MD (WebView2 Markdown Scratchpad)
 * **WebView2 & Marked.js Integration (`plugins/QuickNoteMD/`):**
 ** Replaced legacy native GUI with an embedded Microsoft Edge WebView2 control rendering `assets/editor.html` using Marked.js.
 ** Seamless two-way asynchronous IPC bridge between AutoHotkey v2 and WebView2 (`WebView2.ahk`, `Promise.ahk`, `ComVar.ahk`).
@@ -147,7 +186,7 @@ Major feature and architecture release introducing the WebView2-powered QuickNot
 ** Dynamic geometry retention across summon/hide actions with minimum window bounds (320x240) and starting defaults (800x600).
 ** High-resolution DPI-aware Markdown icon (`markdown.ico`) applied to window titlebar and taskbar.
 
-==== 💻 Expanded ThisPC Diagnostics & Hardware Telemetry (TASK-3)
+==== Expanded ThisPC Diagnostics & Hardware Telemetry (TASK-3)
 * **Comprehensive Metrics Dashboard (`lib/help_about.ahk`):**
 ** **Motherboard / Baseboard:** Manufacturer, Product model, and Serial Number.
 ** **Memory (RAM):** Total installed physical RAM calculated dynamically via WMI `Win32_PhysicalMemory`.
@@ -160,7 +199,7 @@ Major feature and architecture release introducing the WebView2-powered QuickNot
 ** Modernized typography utilizing Segoe UI Variable with clean, unbolded data fields.
 ** Widened help dialog layout to 800px for optimal data display across all 6 tabs.
 
-==== ⚡ Dynamic Terminal Resolution & Fallback Cascade (TASK-7)
+==== Dynamic Terminal Resolution & Fallback Cascade (TASK-7)
 * **Path-Agnostic Discovery (`lib/app-automate.ahk`):**
 ** Resolved `LaunchTerminal` failures when `wt.exe` is absent from system `PATH`.
 ** **Tier 1:** Standard `wt.exe` execution via `PATH`.
@@ -168,14 +207,14 @@ Major feature and architecture release introducing the WebView2-powered QuickNot
 ** **Tier 3:** Tiered shell fallback cascade launching `pwsh.exe`, `powershell.exe`, or `A_ComSpec` (`cmd.exe`).
 ** Full support for elevated Administrator terminals (kbd:[Ctrl+Alt+Shift+T] and trigger kbd:[Alt+Win+O] -> kbd:[T]).
 
-==== 🔔 Disable Startup Sound Tray Option (TASK-10)
+==== Disable Startup Sound Tray Option (TASK-10)
 * **Audio Preference Management (`lib/traymenu.ahk`, `Mello-Workspace.ahk`):**
 ** Added *Disable Startup Sound* toggle item to the system tray menu.
 ** Persists mute setting in HKCU registry (`HKCU\Software\Mello-Workspace\DisableStartupSound`).
 ** Dynamically updates tray menu item icon (`checked.ico` / `unchecked.ico`) upon toggle.
 ** Suppresses startup chime playback (`assets/sounds/start_app.wav`) on script launch and reload when enabled.
 
-==== 🔤 Heavy Line Tree & Diagramming Hotstrings
+==== Heavy Line Tree & Diagramming Hotstrings
 * **Refined Pseudographics (`lib/hotstrings-mgmt.ahk`):**
 ** Upgraded tree and box hotstrings to heavy-weight Unicode lines:
 *** `:|` -> `┃` (vertical), `:-` -> `━` (horizontal), `:+` -> `╋` (cross).
@@ -185,7 +224,7 @@ Major feature and architecture release introducing the WebView2-powered QuickNot
 *** `:|-d` -> `┣━━📁` (directory branch), `:|-f` -> `┣━━📄` (file branch).
 *** `:Ld` -> `┗━━📁` (terminal directory node), `:Lf` -> `┗━━📄` (terminal file node).
 
-==== 📚 AsciiDoc Documentation Architecture
+==== AsciiDoc Documentation Architecture
 * **Documentation Overhaul:**
 ** Replaced legacy `README.md` with rich AsciiDoc `README.adoc` featuring collapsible sections, badge matrices, hardware routing tables, and architecture diagrams.
 ** Added structured `CHANGELOG.adoc` following Keep a Changelog specifications.
@@ -196,7 +235,7 @@ Major feature and architecture release introducing the WebView2-powered QuickNot
 
 Monthly release introducing expanded ASCII pseudographics and diagramming hotstrings, multiline-aware table generation, Kaomojis, dynamic date expansions, and Help & About cheatsheet updates.
 
-=== 📊 Release 0.3 Subsystem Overview
+=== Release 0.3 Subsystem Overview
 
 [cols="^1,^1,2,3", options="header"]
 |===
@@ -217,29 +256,29 @@ Monthly release introducing expanded ASCII pseudographics and diagramming hotstr
 | Help & about dialog
 |===
 
-=== ⌨️ Detailed Feature Breakdown
+=== Detailed Feature Breakdown
 
-==== 🔤 Pseudographics & Diagramming Triggers (`lib/hotstrings-mgmt.ahk`)
+==== Pseudographics & Diagramming Triggers (`lib/hotstrings-mgmt.ahk`)
 * **ASCII & Box-Drawing Hotstrings:**
 ** Introduced ASCII shape-hint triggers for single-line pseudographics (`:|`, `:-`, `:+`, `:-v-`, `:-^-`, `:-|`, `:r`, `:7`, `:L`, `:J`).
 ** Added tree diagram nodes with file/folder icons: `:|-d` (├──📁), `:|-f` (├──📄), `:Ld` (└──📁), `:Lf` (└──📄).
 ** Added `:Hotstrings` interactive help popup rendering a quick reference table of all pseudographic triggers.
 ** Enhanced rounded table expansion (`:rtable`) using kbd:[Shift+Enter] between rows to prevent premature message submission in chat and web apps.
 
-==== 🎭 Kaomojis & Character Additions
+==== Kaomojis & Character Additions
 * **Expressive Kaomojis:**
 ** Added conversational Kaomojis: `:shrug` (`¯\_(ツ)_/¯`), `:tableflip` (`(ノಠ益ಠ)ノ彡┻━┻`), `:fuckoff` (`୧༼ಠ益ಠ╭∩╮༽`), `:fuckyou` (`┌П┐(ಠ_ಠ)`), `:idk` (`¯\(°_o)/¯`), `:ohshit` (`( º﹃º )`).
 * **Auxiliary Emojis:**
 ** Added `:ghost` (`👻`) and updated inline symbols.
 
-==== 📅 Dynamic Date & Time Replacements
+==== Dynamic Date & Time Replacements
 * **System Clock Macro Expansions:**
 ** `:yyyy` – Expands current 4-digit year (e.g. `2026`).
 ** `:yy` – Expands current 2-digit year (e.g. `26`).
 ** `:mm` – Expands current 2-digit month (e.g. `07`).
 ** `:dd` – Expands current 2-digit day (e.g. `25`).
 
-==== ℹ️ Help & About Dialog Updates (`lib/help_about.ahk`)
+==== Help & About Dialog Updates (`lib/help_about.ahk`)
 * Updated hotstring radio category label from "Tables & Boxes" to "ASCII Pseudographics".
 * Improved explanatory text for monospace box-drawing font recommendations.
 
@@ -249,7 +288,7 @@ Monthly release introducing expanded ASCII pseudographics and diagramming hotstr
 
 Monthly release introducing the QuickNote scratchpad debut, Windows Registry-based startup integration, dynamic tray icon synchronization, and Calculator focus stability fixes.
 
-=== 📊 Release 0.2 Subsystem Overview
+=== Release 0.2 Subsystem Overview
 
 [cols="^1,^1,2,3", options="header"]
 |===
@@ -271,9 +310,9 @@ Monthly release introducing the QuickNote scratchpad debut, Windows Registry-bas
 | Universal Windows desktop
 |===
 
-=== ⌨️ Detailed Feature Breakdown
+=== Detailed Feature Breakdown
 
-==== 📝 QuickNote Scratchpad Debut (`lib/plugin-qnote.ahk`)
+==== QuickNote Scratchpad Debut (`lib/plugin-qnote.ahk`)
 * **Floating Scratchpad v1:**
 ** kbd:[Win+Alt+N] – Toggle show/hide of lightweight floating note window without destroying contents.
 ** Quick markdown formatting buttons for Bold, Italic, and Code blocks.
@@ -281,7 +320,7 @@ Monthly release introducing the QuickNote scratchpad debut, Windows Registry-bas
 ** Real-time status bar displaying active word count and character count.
 ** Auto-saving of note content and window geometry to `%APPDATA%\Mello-Workspace`.
 
-==== 🚀 Registry-Based Startup Configuration & Tray State Fixes (`lib/traymenu.ahk`)
+==== Registry-Based Startup Configuration & Tray State Fixes (`lib/traymenu.ahk`)
 * **Reliable Startup Invocation:**
 ** Replaced legacy Startup folder `.lnk` shortcut creation with native Windows Registry Run key (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Mello-Ops`).
 ** Correctly invokes `"<exe-path>" "<script-path>"` passing explicit arguments.
@@ -289,7 +328,7 @@ Monthly release introducing the QuickNote scratchpad debut, Windows Registry-bas
 ** Fixed variable shadowing bug (`global trayitem_runatstartup_ico`) in `ToggleRunAtStartup`.
 ** Added `SetMenuIcon` refresh call to immediately update the Win32 tray menu checkbox icon upon toggling.
 
-==== 🧮 Calculator Activation Stability (`lib/app-automate.ahk`)
+==== Calculator Activation Stability (`lib/app-automate.ahk`)
 * **Focus Handling Fix:**
 ** Resolved `LaunchCalculator` focus race condition in newer AutoHotkey v2 releases using `WinWait("Calculator")` and `WinActivate`.
 
@@ -299,7 +338,7 @@ Monthly release introducing the QuickNote scratchpad debut, Windows Registry-bas
 
 Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 productivity and window management suite.
 
-=== 📊 Release 0.1 Subsystem Overview
+=== Release 0.1 Subsystem Overview
 
 [cols="^1,^1,2,3", options="header"]
 |===
@@ -355,7 +394,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 2+| Dual-mode installation: Direct URL-based bootstrap and local clone runner with auto-backups
 |===
 
-=== ⌨️ Detailed Feature Breakdown
+=== Detailed Feature Breakdown
 
 ==== Core Hotkeys & System Controls
 * **Script Lifecycle Controls:**
@@ -374,7 +413,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 ** kbd:[RCtrl+Up] / kbd:[RCtrl+Down] – Send `PgUp` / `PgDn`.
 ** kbd:[RCtrl+Left] / kbd:[RCtrl+Right] – Send `Home` / `End`.
 
-==== 🪟 Window & Mouse Management
+==== Window & Mouse Management
 * **Dynamic Window Resizing & Snapping:**
 ** Multi-monitor aware window grid snapping (Left, Right, Full, Top/Bottom Halves, Quarters).
 ** Fine-grained border expansion and contraction (`ResizeWindowBorders`).
@@ -391,7 +430,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 ** kbd:[Ctrl+Alt+Win+\[] – Decrement cursor size.
 ** Immediate visual feedback via transient ToolTip.
 
-==== 🔤 Hotstrings & Text Automation
+==== Hotstrings & Text Automation
 * **Box Drawing & Diagrams:**
 ** `:box` – Quick ASCII/Unicode rounded box.
 ** `##tbox-thick##` – Double-line heavy Unicode box.
@@ -407,7 +446,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 ** Seamless inclusion of user hotstrings and overrides from `custom/.mslrc.ahk`, `.mslrc.ahk`, or `%AppData%\.mslrc.ahk`.
 ** Auto-generation of user-customizable `custom/_custom_functions.ahk` stub.
 
-==== ⚡ Triggers & Modal Launching
+==== Triggers & Modal Launching
 * **Modal Keystroke Launching (`triggrd.ahk`):**
 ** Multi-key sequence trigger with HUD splash feedback.
 ** kbd:[Alt+Win+P] – Window Management Mode modal overlay with live interactive arrow-key moving, resizing, and numpad grid snapping.
@@ -417,7 +456,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 ** kbd:[Ctrl+Alt+Shift+T] – Launch elevated (Admin) Windows Terminal.
 ** Universal `shell:AppsFolder` launcher with UAC-aware privileges.
 
-==== 🖥️ System Tray Menu & ThisSystem.Info
+==== System Tray Menu & ThisSystem.Info
 * **Context-Aware System Tray:**
 ** Dynamic tray icons reflecting session states (Standard, Remote Desktop / RDP session, macOS keyboard mapping mode, Paused/Suspended).
 ** Direct shortcuts to reload, edit, open directory, inspect WindowSpy, or view script lines.
@@ -426,7 +465,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 ** Tabbed graphical interface displaying cheat sheets for hotkeys, hotstrings, window commands, and triggers.
 ** **ThisSystem.Info tab:** Live system metrics gathering (Host Name, Current User, OS Version, Architecture, CPU details, RAM capacity, Uptime) with one-click clipboard copy buttons.
 
-==== 🌐 Remote Desktop & Cross-Platform Compatibility
+==== Remote Desktop & Cross-Platform Compatibility
 * **macOS to Windows Remote Desktop Remaps:**
 ** Automatically adapts common macOS shortcuts inside RDP / Hyper-V sessions:
 *** kbd:[Cmd+Shift+P] -> kbd:[Ctrl+Shift+P] (Command Palette)
@@ -435,7 +474,7 @@ Initial commit of the refactored *Mello-Workspace* modular AutoHotkey v2 product
 *** kbd:[Cmd+Y] -> kbd:[Ctrl+Y] (Redo)
 *** kbd:[RAlt+Arrows] -> `PgUp`/`PgDn`/`Home`/`End` mapping.
 
-==== 📦 Automated Deployment & PowerShell Engine (`Mello-Workspace.ps1`)
+==== Automated Deployment & PowerShell Engine (`Mello-Workspace.ps1`)
 * **Dual Execution Modes:**
 ** **URL / Web Bootstrap (`Install-FromUrl`):** One-liner installation from PowerShell. Automatically downloads and unpacks MWS, manages backups, fetches official AutoHotkey v2 binaries from GitHub Releases, configures executables, and installs Start Menu shortcuts.
 ** **Local Repository Runner (`Run-FromLocal`):** Prepares dependencies in-place within the cloned workspace and creates/refreshes desktop and Start Menu shortcuts.

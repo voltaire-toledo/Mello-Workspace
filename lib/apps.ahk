@@ -8,16 +8,42 @@
 ;│ APPS & AUTOMATIONS                       │
 ;╰──────────────────────────────────────────╯
 LaunchCalculator(*) {
+  splash := ShowActionSplash("Starting Calculator...")
   ; Single Instance condition. Do not create a new process and used the last one created
   if WinExist("Calculator", "Calculator") {
     WinActivate
     WinShow
+    WaitForTaskbarWindow("Calculator", 5)
+    try splash.Destroy()
     return
   }
   else {
     Run "calc.exe"
-    calcHwnd := WinWait("Calculator")
-    WinActivate calcHwnd
+    calcHwnd := WaitForTaskbarWindow("Calculator", 15)
+    if calcHwnd
+      WinActivate calcHwnd
+    try splash.Destroy()
+  }
+}
+
+WaitForTaskbarWindow(titleOrExe, timeoutSeconds := 15) {
+  deadline := A_TickCount + timeoutSeconds * 1000
+  loop {
+    for hwnd in WinGetList(titleOrExe) {
+      if !DllCall("user32\IsWindowVisible", "Ptr", hwnd, "Int")
+        continue
+      if (WinGetTitle(hwnd) = "")
+        continue
+      exStyle := WinGetExStyle(hwnd)
+      owner := DllCall("user32\GetWindow", "Ptr", hwnd, "UInt", 4, "Ptr")
+      if ((exStyle & 0x80) && !(exStyle & 0x40000))
+        continue
+      if (!owner || (exStyle & 0x40000))
+        return hwnd
+    }
+    if (A_TickCount >= deadline)
+      return 0
+    Sleep 50
   }
 }
 
@@ -82,20 +108,17 @@ LaunchTerminal(asAdmin := false, *) {
 ; ╭─────────────────────────────────────────────────────────────╮
 ; │ Modern HUD / Splash Helpers (SoundSwap & Fluent-styled)     │
 ; ╰─────────────────────────────────────────────────────────────╯
-ShowModernHud(title, body := "", position := "center", autoDismissMs := 0, iconPath := "", opacity := 255, isBold := false) {
+ShowModernHud(title, body := "", position := "center", autoDismissMs := 0, iconPath := "", opacity := 255, isBold := false, titleSize := 11, bodySize := 13) {
   ; Shared HUD component styled consistently with SoundSwap OSD:
-  ; - Windows light/dark theme aware (Segoe UI Variable font)
+  ; - Warm Mello palette and Segoe UI Variable typography
   ; - Soft rounded corners (WinSetRegion r16-16)
   ; - Flexible positioning: "center", "bottom-right", etc.
   ; - Optional auto-dismiss timer or persistent until destroyed
   ; - Configurable opacity (e.g. 230 for ~90% transparency)
-  ; - Configurable font weight (norm by default, optional bold)
-  isLight := false
-  try isLight := !!AppsUseLightTheme()
-
-  bg := isLight ? "ffffff" : "232a2f"
-  fg := isLight ? "1a2023" : "f3f3f3"
-  subFg := isLight ? "555555" : "9e9e9e"
+  ; - Configurable font sizes for prominent launchers and action splashes
+  bg := "202629"
+  fg := "F1F4F1"
+  subFg := "A9B5AC"
 
   hudGui := Gui("+AlwaysOnTop -Caption +ToolWindow")
   hudGui.BackColor := bg
@@ -105,27 +128,27 @@ ShowModernHud(title, body := "", position := "center", autoDismissMs := 0, iconP
 
   hasIcon := (iconPath != "" && FileExist(iconPath))
   if hasIcon {
-    hudGui.Add("Picture", "x20 y18 w28 h28", iconPath).OnEvent("Click", dismissHud)
+    hudGui.Add("Picture", "x24 y22 w36 h36", iconPath).OnEvent("Click", dismissHud)
   }
 
-  textX := hasIcon ? 58 : 22
+  textX := hasIcon ? 70 : 28
   bodyWeight := isBold ? "bold" : "norm"
 
   if (title != "") {
     ; Use smaller secondary style if body exists, otherwise prominent title
     if (body != "") {
-      hudGui.SetFont("s10 norm c" . subFg, "Segoe UI Variable")
-      hudGui.Add("Text", "x" textX " y16 left", title).OnEvent("Click", dismissHud)
-      hudGui.SetFont("s11 " . bodyWeight . " c" . fg, "Segoe UI Variable")
-      hudGui.Add("Text", "x" textX " y+6 left", body).OnEvent("Click", dismissHud)
+      hudGui.SetFont("s" . titleSize . " norm c" . subFg, "Segoe UI Variable")
+      hudGui.Add("Text", "x" textX " y20 left", title).OnEvent("Click", dismissHud)
+      hudGui.SetFont("s" . bodySize . " " . bodyWeight . " c" . fg, "Segoe UI Variable")
+      hudGui.Add("Text", "x" textX " y+10 left", body).OnEvent("Click", dismissHud)
     } else {
-      hudGui.SetFont("s11 " . bodyWeight . " c" . fg, "Segoe UI Variable")
-      hudGui.Add("Text", "x" textX " y18 left", title).OnEvent("Click", dismissHud)
+      hudGui.SetFont("s" . titleSize . " " . bodyWeight . " c" . fg, "Segoe UI Variable")
+      hudGui.Add("Text", "x" textX " y22 left", title).OnEvent("Click", dismissHud)
     }
   }
 
   ; Padding on right and bottom
-  hudGui.Add("Text", "x+20 y+16 w0 h0", "")
+  hudGui.Add("Text", "x+28 y+22 w0 h0", "")
 
   hudGui.Show("NoActivate AutoSize Hide")
   hudGui.GetPos(,, &hudW, &hudH)
@@ -154,7 +177,7 @@ ShowModernHud(title, body := "", position := "center", autoDismissMs := 0, iconP
 }
 
 ShowActionSplash(actionMessage, appPath := "") {
-  ; Displays a modern action splash in the center of the screen
+  ; Displays a prominent modern action splash in the center of the screen
   global triggerActionGUI
 
   if IsSet(triggerActionGUI) && IsObject(triggerActionGUI) {
@@ -162,7 +185,8 @@ ShowActionSplash(actionMessage, appPath := "") {
     triggerActionGUI := ""
   }
 
-  triggerActionGUI := ShowModernHud("Action in progress:", actionMessage, "center", 2500)
+  triggerActionGUI := ShowModernHud("Mello Workspace", actionMessage, "center", 0, A_ScriptDir "\assets\images\mello-keycap.png", 255, true, 12, 16)
+  return triggerActionGUI
 }
 
 LaunchApp(appName, asAdmin := 0) {
@@ -171,7 +195,7 @@ LaunchApp(appName, asAdmin := 0) {
   } else {
     splashMsg := "Starting " . appName . "..."
   }
-  ShowActionSplash(splashMsg)
+  splash := ShowActionSplash(splashMsg)
   ; The shell:AppsFolder is a special folder that contains an enumeration of all installed apps (per machine, per user, windows store, etc.)
   ; Note: Any shortcuts in the list will not have the same parameters as the original app, so we need to handle them separately.
   for app in ComObject("Shell.Application").NameSpace("shell:AppsFolder").Items {
@@ -184,7 +208,12 @@ LaunchApp(appName, asAdmin := 0) {
       ; │ MsgBox("App Name: " app.Name "`nApp Path: " app.Path "`nIsLink: " app.IsLink "`nName: " app.Name "`nSize: " app.Size "`nType: " app.Type, , 64) │
       ; ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
       if (asAdmin = 0) {
+        processName := _LaunchAppProcessName(appName, app.Path)
         app.InvokeVerb("Open")
+        if (processName != "")
+          WaitForTaskbarWindow("ahk_exe " processName, 15)
+        else
+          WaitForTaskbarWindow(app.Name, 15)
       } else {
         ; Debug: don't attempt the localized label. Show available verbs instead.
         app.InvokeVerb("Open new window")  ; commented out for debugging
@@ -217,7 +246,15 @@ LaunchApp(appName, asAdmin := 0) {
       }
     }
   }
-  triggerActionGUI.Destroy()
+  try splash.Destroy()
+}
+
+_LaunchAppProcessName(appName, fallbackPath) {
+  known := Map("Word", "WINWORD.EXE", "Excel", "EXCEL.EXE", "Microsoft Edge", "msedge.exe", "Google Chrome", "chrome.exe", "Visual Studio Code", "Code.exe", "Visual Studio Code Insiders", "Code - Insiders.exe", "Notepad", "Notepad.exe", "Windows Terminal", "WindowsTerminal.exe")
+  if known.Has(appName)
+    return known[appName]
+  SplitPath(fallbackPath, &fileName)
+  return InStr(fileName, ".exe") ? fileName : ""
 }
 
 GetKnownFolderPath(FolderGUID) {
@@ -292,21 +329,16 @@ GetKnownFolderPath(FolderGUID) {
 }
 
 ; ╭──────────────────────────────────────────────────────────────────────────────────────────╮
-; │ [Ctrl]+[Alt]+[T] for Terminal                                                            │
-; │ [Ctrl]+[Alt]+[Shift]+[T] for Terminal in Admin Mode                                      │
+; │ [Win]+[Enter] for Terminal                                                               │
+; │ [Win]+[Shift]+[Enter] for Terminal in Admin Mode                                         │
 ; ╰──────────────────────────────────────────────────────────────────────────────────────────╯
-LAlt & t::
-{
-  ; [Ctrl]+[Alt/⌥]+[Shift]+[T] to run Terminal as Admin
-  if GetKeyState("LShift", "P") && GetKeyState("Alt", "P") && GetKeyState("LCtrl", "P") {
-    LaunchTerminal(true)
-    return   ; end this hotkey thread
-  }
+#Enter:: {
+  splash := ShowActionSplash("Starting Windows Terminal...")
+  LaunchTerminal(false)
+  WaitForTaskbarWindow("ahk_exe WindowsTerminal.exe", 15)
+  try splash.Destroy()
+}
 
-  if GetKeyState("LCtrl", "P") && GetKeyState("LAlt", "P") {
-    LaunchTerminal(false)
-  }
-  else {
-    Send "T"
-  }
+#+Enter:: {
+  LaunchTerminal(true)
 }

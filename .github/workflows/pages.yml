@@ -1,0 +1,43 @@
+name: Publish Mello website
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*', '[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build documentation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y asciidoctor
+          mkdir -p site
+          cp -a pages/. site/
+          cp -a assets site/assets
+          mkdir -p site/docs
+          cp -a docs/assets site/docs/assets
+          asciidoctor README.adoc -o site/guide.html
+          asciidoctor CHANGELOG.adoc -o site/changelog.html
+          python3 scripts/build-pages-reference.py site/reference.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

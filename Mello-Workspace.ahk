@@ -11,6 +11,7 @@ Persistent()
 SendMode "Input"    ; Use default Windows response to built-in responses to keyboard shortcutsm, e.g. [Alt/⌥]+[<-]
 SetTitleMatchMode 2 ; Default matching behavior for searches using WinTitle, e.g. WinWait
 InstallKeybdHook  ; Install the keyboard hook to capture key events
+SetWorkingDir(A_ScriptDir)
 
 ; ╭──────────────────────────────────────────────────────────────╮
 ; │ GLOBAL SCOPE VARIABLES                                       │
@@ -19,13 +20,12 @@ global __StartTime := A_TickCount
 global __Uptime := 99999 ; Placeholder for uptime, will be updated later
 global thisapp_name := "Mello-Workspace"
 global thisapp_shortname := "MWS"
-global thisapp_version := "0.5 (September 2026)"
+global thisapp_version := "0.6 (January 2027)"
 global process_theme := ""
-global media_path := ".\assets"
+global media_path := A_ScriptDir "\assets"
 global icons_path := media_path . "\icons\"
 global sounds_path := media_path . "\sounds\"
 global app_ico := icons_path . thisapp_shortname . ".ico"
-global sound_file_startrun := sounds_path . "start_app.wav"
 global sound_file_oopsie := sounds_path . "oopsie.wav"
 global theme_light_bgcolor := "f3f3f3"
 global theme_dark_bgcolor := "232a2f"
@@ -38,6 +38,15 @@ try {
 } catch {
   global IsStartupSoundDisabled := false
 }
+global StartupSound := IsStartupSoundDisabled ? "none" : "synth_swell.wav"
+try {
+  _regSound := RegRead("HKCU\Software\Mello-Workspace", "StartupSound", "")
+  if (_regSound != "")
+    global StartupSound := _regSound
+} catch {
+}
+global IsStartupSoundDisabled := (StartupSound = "none" || StartupSound = "")
+global sound_file_startrun := IsStartupSoundDisabled ? "" : (sounds_path . StartupSound)
 global IsOfficeKeyNeutralized := true
 try {
   global IsOfficeKeyNeutralized := RegRead("HKCU\Software\Mello-Workspace", "NeutralizeOfficeKey", 1) != 0
@@ -45,6 +54,12 @@ try {
   global IsOfficeKeyNeutralized := true
 }
 ApplyOfficeKeyNeutralization(IsOfficeKeyNeutralized)
+global IsCopilotWinCDisabled := false
+try {
+  global IsCopilotWinCDisabled := RegRead("HKCU\Software\Mello-Workspace", "DisableCopilotWinC", 0) != 0
+} catch {
+  global IsCopilotWinCDisabled := false
+}
 
 ; ╭──────────────────────────────────────────────────────────────╮
 ; │ HANDLERS                                                     │
@@ -72,14 +87,21 @@ WinSetRegion("0-0 w" . w . " h" . h . " r20-20", app_splashGUI.Hwnd)
 ; │ LIBRARY INCLUDES                                             │
 ; ╰──────────────────────────────────────────────────────────────╯
 #Include "*i %A_ScriptDir%\custom\.mslrc.ahk"
+#Include vendor\WebView2\WebView2.ahk
+#Include <json>
+#Include <settings-store>
+#Include <action-registry>
 #Include <traymenu>
 #Include <dlg-help>
+#Include <dlg-about>
+#Include <dlg-settings>
 #Include <apps>
 #Include <win-mgmt>
 #Include <triggrd>
 #Include <mcursor>
 #Include <hotkeys>
 #Include <hk-mgmt>
+#Include <datetime>
 #Include <hotstr>
 #Include <apps-hk>
 #Include plugins\QuickNoteMD\QuickNoteMD.ahk
@@ -103,8 +125,9 @@ if !FileExist(".\custom\_custom_functions.ahk") {
   )",
     ".\custom\_custom_functions.ahk"
 }
+ActionRegistryApplyAll()
 DisplayTrayMenu()
-if (!IsStartupSoundDisabled) {
+if (!IsStartupSoundDisabled && sound_file_startrun != "" && FileExist(sound_file_startrun)) {
   SoundPlay sound_file_startrun
 }
 ; Fade out the splash now that loading is complete

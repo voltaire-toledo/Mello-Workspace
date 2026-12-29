@@ -56,7 +56,7 @@
 <simpara><?asciidoc-hr?></simpara>
 
 <section xml:id="_overview_philosophy">
-<title>🎯 Overview &amp; Philosophy</title>
+<title>Overview &amp; Philosophy</title>
 <simpara><emphasis role="strong">Mello-Workspace (MWS)</emphasis> bridges the gap between intent and action. Designed for developers, power users, and neurodivergent workflows (ADHD focus management, time-blindness mitigation), MWS provides consistent muscle memory, multi-monitor window control, intelligent text replacements, and hardware-accelerated context routing.</simpara>
 <simpara>Unlike traditional launchers, MWS acts as an ambient automation layer that dynamically adapts across local displays, multi-monitor setups, and remote sessions (RDP/Hyper-V).</simpara>
 <tip>
@@ -65,7 +65,7 @@
 <simpara><?asciidoc-hr?></simpara>
 </section>
 <section xml:id="_installation_setup">
-<title>🚀 Installation &amp; Setup</title>
+<title>Installation &amp; Setup</title>
 <simpara>MWS provides streamlined installation methods tailored for both rapid deployment and active development.</simpara>
 <section xml:id="_installation_method_comparison_matrix">
 <title>Installation Method Comparison Matrix</title>
@@ -151,10 +151,10 @@ task setup</programlisting>
 </section>
 </section>
 <section xml:id="_feature_showcase">
-<title>🌟 Feature Showcase</title>
+<title>Feature Showcase</title>
 <simpara>Explore the core features below. Click on any section header to expand its interactive guide, keybindings, and diagrams.</simpara>
 <section xml:id="_core_hotkeys_system_navigation">
-<title>⌨️ Core Hotkeys &amp; System Navigation</title>
+<title>Core Hotkeys &amp; System Navigation</title>
 <informalexample>
 <simpara>Core system hotkeys are <literal>#SuspendExempt</literal>, ensuring you can always reload, edit, or recover the script even when global hotkeys are paused.</simpara>
 <informaltable frame="all" rowsep="1" colsep="1">
@@ -231,7 +231,7 @@ task setup</programlisting>
 </informalexample>
 </section>
 <section xml:id="_window_management_modal_grid_snapping">
-<title>🪟 Window Management &amp; Modal Grid Snapping</title>
+<title>Window Management &amp; Modal Grid Snapping</title>
 <informalexample>
 <simpara>Control window dimensions, multi-monitor quadrant snapping, and dynamic mouse pointer sizes with precision.</simpara>
 <simpara>==== Numpad &amp; Modal Snap Grid (<keycombo><keycap>Alt</keycap><keycap>Win</keycap><keycap>P</keycap></keycombo>)</simpara>
@@ -316,7 +316,7 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 <entry align="center" valign="top"><simpara>Snap active window to Left or Right display half.</simpara></entry>
 </row>
 <row>
-<entry align="center" valign="top"><simpara>Drag Diagonals (↖ ↗ ↙ ↘)</simpara></entry>
+<entry align="center" valign="top"><simpara>Drag Diagonals (NW, NE, SW, SE)</simpara></entry>
 <entry align="center" valign="top"><simpara>Snap active window to corresponding quadrant corner.</simpara></entry>
 </row>
 <row>
@@ -334,7 +334,7 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 </informalexample>
 </section>
 <section xml:id="_hotstrings_text_automation">
-<title>🔤 Hotstrings &amp; Text Automation</title>
+<title>Hotstrings &amp; Text Automation</title>
 <informalexample>
 <simpara>Type standard triggers anywhere in Windows to immediately expand ASCII diagrams, directory trees, Kaomojis, and Unicode symbols.</simpara>
 <informaltable frame="all" rowsep="1" colsep="1">
@@ -424,7 +424,7 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 </informalexample>
 </section>
 <section xml:id="_logitech_g502x_hardware_context_routing">
-<title>🖱️ Logitech G502X Hardware Context Routing</title>
+<title>Logitech G502X Hardware Context Routing</title>
 <informalexample>
 <simpara>MWS integrates deeply with multi-button gaming hardware like the <emphasis role="strong">Logitech G502X Lightspeed</emphasis>, routing onboard F13–F24 key signals based on the currently active application.</simpara>
 <informalfigure>
@@ -511,7 +511,7 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 </informalexample>
 </section>
 <section xml:id="_system_tray_thissystem_info_dashboard">
-<title>💻 System Tray &amp; ThisSystem.Info Dashboard</title>
+<title>System Tray &amp; ThisSystem.Info Dashboard</title>
 <informalexample>
 <simpara>MWS features a dark-themed tray notification suite that automatically updates its visual identity depending on whether you are running locally, over RDP, or with macOS keyboard mappings enabled.</simpara>
 <informalfigure>
@@ -530,7 +530,7 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 </section>
 </section>
 <section xml:id="_customization_extensibility">
-<title>⚙️ Customization &amp; Extensibility</title>
+<title>Customization &amp; Extensibility</title>
 <simpara>MWS is architected to keep your personal configurations clean and separated from version control.</simpara>
 <programlisting language="autohotkey" linenumbering="unnumbered">; Custom overrides in custom/.mslrc.ahk or custom/_custom_functions.ahk
 
@@ -545,32 +545,32 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 <simpara><?asciidoc-hr?></simpara>
 </section>
 <section xml:id="_project_architecture">
-<title>📂 Project Architecture</title>
+<title>Project Architecture</title>
 <programlisting language="text" linenumbering="unnumbered">VT-Mello-Workspace/
-├── 📄 Mello-Workspace.ahk       &lt;-- Application entry point and orchestrator
-├── 📄 Mello-Workspace.ps1       &lt;-- Dual-mode installation &amp; deployment engine
-├── 📄 CHANGELOG.adoc            &lt;-- Version history &amp; release notes
-├── 📄 README.adoc               &lt;-- Comprehensive documentation
-├── 📁 ahkbin/                   &lt;-- Portable AutoHotkey v2 binaries &amp; WindowSpy
-├── 📁 custom/                   &lt;-- User-defined overrides and personal hotstrings
-│   └── 📄 _custom_functions.ahk
-├── 📁 lib/                      &lt;-- Modular subsystem libraries
-│   ├── 📄 apps.ahk              &lt;-- App launching &amp; shell COM automation
-│   ├── 📄 apps-hk.ahk           &lt;-- App-specific hotkeys &amp; Logitech G502X routing
-│   ├── 📄 dlg-help.ahk          &lt;-- Help GUI &amp; ThisSystem.Info telemetry
-│   ├── 📄 hk-mgmt.ahk           &lt;-- Hotkey parsing, formatting &amp; string normalization
-│   ├── 📄 hotkeys.ahk           &lt;-- Core system shortcuts &amp; suspend exemptions
-│   ├── 📄 hotstr.ahk            &lt;-- Unicode boxes, trees, kaomojis, and text macros
-│   ├── 📄 mcursor.ahk           &lt;-- Real-time cursor scaling engine
-│   ├── 📄 triggrd.ahk           &lt;-- Modal sequence HUD &amp; grid management
-│   ├── 📄 traymenu.ahk          &lt;-- Context-aware system tray &amp; theme engine
-│   └── 📄 win-mgmt.ahk          &lt;-- Window snapping, sizing &amp; mouse gestures
-├── 📁 media/                    &lt;-- Icons, audio assets, and UI imagery
-└── 📁 scripts/                  &lt;-- Developer provisioning &amp; testing scripts</programlisting>
+├── Mello-Workspace.ahk       &lt;-- Application entry point and orchestrator
+├── Mello-Workspace.ps1       &lt;-- Dual-mode installation &amp; deployment engine
+├── CHANGELOG.adoc            &lt;-- Version history &amp; release notes
+├── README.adoc               &lt;-- Comprehensive documentation
+├── ahkbin/                   &lt;-- Portable AutoHotkey v2 binaries &amp; WindowSpy
+├── custom/                   &lt;-- User-defined overrides and personal hotstrings
+│   └── _custom_functions.ahk
+├── lib/                      &lt;-- Modular subsystem libraries
+│   ├── apps.ahk              &lt;-- App launching &amp; shell COM automation
+│   ├── apps-hk.ahk           &lt;-- App-specific hotkeys &amp; Logitech G502X routing
+│   ├── dlg-help.ahk          &lt;-- Help GUI &amp; ThisSystem.Info telemetry
+│   ├── hk-mgmt.ahk           &lt;-- Hotkey parsing, formatting &amp; string normalization
+│   ├── hotkeys.ahk           &lt;-- Core system shortcuts &amp; suspend exemptions
+│   ├── hotstr.ahk            &lt;-- Unicode boxes, trees, kaomojis, and text macros
+│   ├── mcursor.ahk           &lt;-- Real-time cursor scaling engine
+│   ├── triggrd.ahk           &lt;-- Modal sequence HUD &amp; grid management
+│   ├── traymenu.ahk          &lt;-- Context-aware system tray &amp; theme engine
+│   └── win-mgmt.ahk          &lt;-- Window snapping, sizing &amp; mouse gestures
+├── media/                    &lt;-- Icons, audio assets, and UI imagery
+└── scripts/                  &lt;-- Developer provisioning &amp; testing scripts</programlisting>
 <simpara><?asciidoc-hr?></simpara>
 </section>
 <section xml:id="_license_acknowledgements">
-<title>📜 License &amp; Acknowledgements</title>
+<title>License &amp; Acknowledgements</title>
 <itemizedlist>
 <listitem>
 <simpara><emphasis role="strong">License:</emphasis> This project is licensed under the <link xl:href="LICENSE">GNU General Public License v2.0 (GPLv2)</link>.</simpara>

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mello-Workspace — Flow Without Friction</title>
+  <link rel="canonical" href="https://mello.voltol.com/">
   <meta name="description" content="A calm, portable, low-cortisol productivity toolkit for Windows. Engineered for zero input latency, effortless window management, and intentional focus.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +36,9 @@
       <nav class="nav-links">
         <a href="#sensations">How It Feels</a>
         <a href="#experience">The Interactions</a>
-        <a href="docs.html">Reference Wiki</a>
+        <a href="#architecture">Design &amp; Docs</a>
+        <a href="reference.html">Shortcut &amp; settings reference</a>
+        <a href="guide.html">User guide</a>
         <a href="https://github.com/voltaire-toledo/Mello-Workspace" target="_blank" rel="noopener" class="nav-cta">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
           Source
@@ -66,7 +69,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </a>
           <button id="btnAudioWalkthrough" class="btn-audio-pill" type="button" aria-label="Play audio walkthrough">
-            <span class="audio-play-icon">▶</span>
+            <svg class="audio-play-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1v10l9-5z"/></svg>
             <span class="audio-text">Listen: Walkthrough (60s)</span>
             <span class="audio-wave-anim" aria-hidden="true"><span></span><span></span><span></span></span>
           </button>
@@ -265,7 +268,6 @@
               <div class="sim-canvas sim-soundswap">
                 <div class="audio-switch-card">
                   <div class="audio-device active" id="devHeadphones">
-                    <div class="dev-icon">🎧</div>
                     <div class="dev-info">
                       <span class="dev-name">Bose QuietComfort 45</span>
                       <span class="dev-status">Active Playback Device</span>
@@ -276,7 +278,6 @@
                   </div>
                   <div class="swap-indicator">⇄ Swapping Devices</div>
                   <div class="audio-device" id="devSpeakers">
-                    <div class="dev-icon">🔊</div>
                     <div class="dev-info">
                       <span class="dev-name">Desktop Studio Monitors</span>
                       <span class="dev-status">Standby</span>
@@ -319,7 +320,7 @@
               <div class="sim-canvas sim-hyperkey">
                 <div class="registry-display">
                   <div class="reg-line active">
-                    <span class="reg-tag">Registry intercept</span>
+                    <span class="reg-tag">HKCU INTERCEPT</span>
                     <code>Software\Classes\ms-officeapp\Shell\Open\Command</code>
                   </div>
                   <div class="reg-status-box">
@@ -334,7 +335,7 @@
                     <div class="keys">
                       <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Win</kbd> + <kbd>P</kbd>
                     </div>
-                    <span class="chord-result">→ No browser opens. Handled directly by Mello.</span>
+                    <span class="chord-result">Mello handled the shortcut without opening a browser.</span>
                   </div>
                 </div>
               </div>
@@ -486,7 +487,9 @@
           <ul>
             <li><a href="https://github.com/voltaire-toledo/Mello-Workspace" target="_blank" rel="noopener">GitHub Project</a></li>
             <li><a href="https://github.com/voltaire-toledo/Mello-Workspace/releases" target="_blank" rel="noopener">Releases & Binaries</a></li>
-            <li><a href="https://github.com/voltaire-toledo/Mello-Workspace/blob/main/README.adoc" target="_blank" rel="noopener">README (AsciiDoc)</a></li>
+            <li><a href="guide.html">User guide</a></li>
+            <li><a href="reference.html">Shortcut and settings reference</a></li>
+            <li><a href="changelog.html">Changelog</a></li>
           </ul>
         </div>
         <div>

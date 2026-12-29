@@ -8,7 +8,7 @@ This is the documentation for the Mello-Workspace project. The Mello project tha
 
 [image of hotkeys]
 
-## ⌨️ Hotkeys & Shortcuts
+## Hotkeys & Shortcuts
 
 Here’s where the magic happens!  
 Below is a table of the most useful hotkeys and what they do.  
@@ -65,7 +65,7 @@ Below is a table of the most useful hotkeys and what they do.
 
 ---
 
-## 🧩 Modular Library
+## Modular Library
 
 Mello-Workspace is built to be extended!  
 Check out the [lib](../lib/) folder for:
@@ -80,7 +80,13 @@ Want to add your own? Just drop a script in [lib](../lib/) and include it in [Me
 
 ---
 
-## 📜 Documentation
+## Documentation
+
+### Emoji use
+
+Use plain text for titles, headings, and navigation labels. Use emojis only when explaining emojis or in a callout or admonition that expresses a personal opinion, experience, or thought.
+
+### Documentation links
 
 - Full Documentation & Hotkey List
 - Features

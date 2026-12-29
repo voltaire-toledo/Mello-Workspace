@@ -11,9 +11,15 @@
 ; Theme read once per popup via AppsUseLightTheme() (Mello-Workspace.ahk) — not a live watcher.
 SWAP_ShowOsd(kind, deviceName, volumeScalar, iconKey) {
   static guiOsd := ""
+  static dismissTimer := ""
 
+  if dismissTimer {
+    SetTimer(dismissTimer, 0)
+    dismissTimer := ""
+  }
   if IsObject(guiOsd) {
     try guiOsd.Destroy()
+    guiOsd := ""
   }
 
   isLight := false
@@ -25,7 +31,16 @@ SWAP_ShowOsd(kind, deviceName, volumeScalar, iconKey) {
   guiOsd := Gui("+AlwaysOnTop -Caption +ToolWindow", "SoundSwap OSD")
   guiOsd.BackColor := bg
 
-  dismiss(*) => (IsObject(guiOsd) ? guiOsd.Destroy() : "")
+  dismiss(*) {
+    if dismissTimer {
+      SetTimer(dismissTimer, 0)
+      dismissTimer := ""
+    }
+    if IsObject(guiOsd) {
+      try guiOsd.Destroy()
+      guiOsd := ""
+    }
+  }
   guiOsd.OnEvent("Escape", dismiss)
 
   iconPath := (IsSet(SWAP_SELF_DIR) && SWAP_SELF_DIR != "") ? SWAP_SELF_DIR "\assets\sound.ico" : A_ScriptDir "\plugins\SoundSwap\assets\sound.ico"
@@ -53,15 +68,23 @@ SWAP_ShowOsd(kind, deviceName, volumeScalar, iconKey) {
   guiOsd.GetClientPos(,, &w, &h)
   try WinSetRegion("0-0 w" . w . " h" . h . " r16-16", guiOsd.Hwnd)
 
-  SetTimer(dismiss, -2200)
+  dismissTimer := dismiss
+  SetTimer(dismissTimer, -2200)
 }
 
 ; Shows a one-shot low-noise OSD when no devices/Audiosrv is down — separate from the per-switch
 ; OSD above since this is a status notice, not a switch confirmation (ADR / Q5).
 SWAP_ShowStatusOsd(message) {
   static guiStatus := ""
+  static dismissTimer := ""
+
+  if dismissTimer {
+    SetTimer(dismissTimer, 0)
+    dismissTimer := ""
+  }
   if IsObject(guiStatus) {
     try guiStatus.Destroy()
+    guiStatus := ""
   }
   isLight := false
   try isLight := !!AppsUseLightTheme()
@@ -71,7 +94,16 @@ SWAP_ShowStatusOsd(message) {
   guiStatus := Gui("+AlwaysOnTop -Caption +ToolWindow", "SoundSwap Status")
   guiStatus.BackColor := bg
 
-  dismiss(*) => (IsObject(guiStatus) ? guiStatus.Destroy() : "")
+  dismiss(*) {
+    if dismissTimer {
+      SetTimer(dismissTimer, 0)
+      dismissTimer := ""
+    }
+    if IsObject(guiStatus) {
+      try guiStatus.Destroy()
+      guiStatus := ""
+    }
+  }
   guiStatus.OnEvent("Escape", dismiss)
 
   iconPath := (IsSet(SWAP_SELF_DIR) && SWAP_SELF_DIR != "") ? SWAP_SELF_DIR "\assets\sound.ico" : A_ScriptDir "\plugins\SoundSwap\assets\sound.ico"
@@ -87,7 +119,8 @@ SWAP_ShowStatusOsd(message) {
   guiStatus.Show("w" totalW " h60 Center")
   guiStatus.GetClientPos(,, &w, &h)
   try WinSetRegion("0-0 w" . w . " h" . h . " r16-16", guiStatus.Hwnd)
-  SetTimer(dismiss, -2200)
+  dismissTimer := dismiss
+  SetTimer(dismissTimer, -2200)
 }
 
 ; Standalone config window: two ListViews (Output / Input), each with an allow/block checkbox
@@ -108,14 +141,16 @@ SWAP_OpenConfigWindow(state, onSave) {
   guiConfig.AddText("x16 y12", "Output devices — check to include in rotation (Mode: " . state.outputMode . ")")
   lvOutput := guiConfig.AddListView("x16 y32 w400 h180 Checked", ["Device"])
   for dev in state.outputDevices {
-    row := lvOutput.Add(state.outputAllowed.Has(dev.id) ? "Check" : "", dev.name)
+    label := dev.HasOwnProp("displayName") ? dev.displayName : dev.name
+    row := lvOutput.Add(state.outputAllowed.Has(dev.id) ? "Check" : "", label)
   }
   lvOutput.ModifyCol(1, 380)
 
   guiConfig.AddText("x16 y224", "Input devices — check to include in rotation (Mode: " . state.inputMode . ")")
   lvInput := guiConfig.AddListView("x16 y244 w400 h180 Checked", ["Device"])
   for dev in state.inputDevices {
-    row := lvInput.Add(state.inputAllowed.Has(dev.id) ? "Check" : "", dev.name)
+    label := dev.HasOwnProp("displayName") ? dev.displayName : dev.name
+    row := lvInput.Add(state.inputAllowed.Has(dev.id) ? "Check" : "", label)
   }
   lvInput.ModifyCol(1, 380)
 
@@ -126,16 +161,27 @@ SWAP_OpenConfigWindow(state, onSave) {
   guiConfig.AddText("x436 y152 w150", "Combos like ^!F12. Applies without a reload.")
 
   btnSave := guiConfig.AddButton("x436 y440 w140 h30", "Save")
-  btnSave.OnEvent("Click", (*) => (
+  saveHandler(*) {
+    outChecked := SWAP_CollectChecked(lvOutput, state.outputDevices)
+    inChecked := SWAP_CollectChecked(lvInput, state.inputDevices)
+    if (state.outputDevices.Length > 0 && outChecked.Length = 0) {
+      MsgBox("Select at least one Output device to keep in the rotation.", "SoundSwap — Invalid Configuration", "Icon!")
+      return
+    }
+    if (state.inputDevices.Length > 0 && inChecked.Length = 0) {
+      MsgBox("Select at least one Input device to keep in the rotation.", "SoundSwap — Invalid Configuration", "Icon!")
+      return
+    }
     onSave({
-      outputChecked: SWAP_CollectChecked(lvOutput, state.outputDevices),
-      inputChecked: SWAP_CollectChecked(lvInput, state.inputDevices),
-      hotkeyOutput: editOutputHotkey.Text,
-      hotkeyInput: editInputHotkey.Text
-    }),
-    guiConfig.Destroy(),
+      outputChecked: outChecked,
+      inputChecked: inChecked,
+      hotkeyOutput: Trim(editOutputHotkey.Text),
+      hotkeyInput: Trim(editInputHotkey.Text)
+    })
+    guiConfig.Destroy()
     guiConfig := ""
-  ))
+  }
+  btnSave.OnEvent("Click", saveHandler)
 
   guiConfig.OnEvent("Escape", (*) => (guiConfig.Destroy(), guiConfig := ""))
   guiConfig.OnEvent("Close", (*) => (guiConfig.Destroy(), guiConfig := ""))
