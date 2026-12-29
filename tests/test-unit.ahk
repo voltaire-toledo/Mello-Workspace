@@ -98,6 +98,16 @@ try {
     AssertEq("UtcOffsetString format", UtcOffsetString() ~= "^[+-]\d{2}:\d{2}$", 1)
     AssertEq("FormatTime ISO literal T", FormatTime("20261222143000", "yyyy-MM-dd'T'HH:mm:ss"), "2026-12-22T14:30:00")
     AssertEq("LocalZoneAbbrev non-empty", StrLen(LocalZoneAbbrev()) >= 2, true)
+
+    ; Read-only listing of script-declared hotstrings (custom\.mslrc.ahk).
+    hsSource := '_sig :=`n(`n  "Ann``n``nLine two"`n)`n; :X:skipped:: PasteWith("no")`n:X:``:``@home:: PasteWith(_sig)`n::btw::by the way`n:*X:;m:: PasteWith("a@b.example")`n'
+    hs := HotstringParse(hsSource)
+    AssertEq("Hotstring parse count skips comments", hs.Length, 3)
+    AssertEq("Hotstring trigger unescaped", hs[1]["trigger"], ":@home")
+    AssertEq("Hotstring variable resolved", hs[1]["replacement"], "Ann`n`nLine two")
+    AssertEq("Hotstring plain replacement", hs[2]["replacement"], "by the way")
+    AssertEq("Hotstring literal argument", hs[3]["replacement"], "a@b.example")
+    AssertEq("Hotstring missing file", HotstringFileList(A_Temp "\mws-no-such-file.ahk").Length, 0)
 } catch as e {
     Failed += 1
     LogLines.Push("[ERROR] " e.Message " (line " e.Line " in " e.File ")")

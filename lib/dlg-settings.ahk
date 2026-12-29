@@ -12,13 +12,13 @@ ShowSettingsDialog(*) {
     if (MWS_SettingsDlg.gui != "") {
         MWS_SettingsDlg.visible := true
         try MWS_SettingsDlg.wvc.IsVisible := true
-        MWS_SettingsDlg.gui.Show("w760 h580 Center")
+        MWS_SettingsDlg.gui.Show() ; keeps the size the user chose
         SettingsDialogPushState(true)
         return
     }
 
-    dlgW := 760, dlgH := 580
-    g := Gui("-Caption +Border -Resize -MaximizeBox", "Mello Workspace · Settings")
+    dlgW := 760, dlgH := 660
+    g := Gui("-Caption +Border +Resize -MaximizeBox +MinSize520x420", "Mello Workspace · Settings")
     SetDialogWindowIcons(g.Hwnd)
     g.MarginX := 0, g.MarginY := 0
     g.BackColor := "202629"
@@ -44,6 +44,8 @@ ShowSettingsDialog(*) {
     }
 
     wv := wvc.CoreWebView2
+    ; Lets CSS "app-region: drag" move the window; WebView2 holds the mouse otherwise.
+    try wv.Settings.IsNonClientRegionSupportEnabled := true
     wv.Settings.AreDefaultContextMenusEnabled := false
     wv.Settings.AreDevToolsEnabled := false
 
@@ -146,7 +148,7 @@ SettingsDialogOnMessage(sender, args) {
         id := String(msg["id"])
         key := msg.Has("key") ? String(msg["key"]) : ""
         SettingsDialogEndShortcutRecording()
-        ok := ActionRegistrySetBinding(id, key, key != "")
+        ok := (id = "plugin.quickNoteMd") ? SettingsDialogSetQnmdHotkey(key) : ActionRegistrySetBinding(id, key, key != "")
         SettingsDialogSend(Map("type", "recordedBindingResult", "id", id, "ok", JsonBool(ok), "token", msg.Has("token") ? msg["token"] : 0))
         SettingsDialogPushState()
     } else if (msgType = "setBinding" && msg.Has("id")) {
@@ -157,7 +159,8 @@ SettingsDialogOnMessage(sender, args) {
         SettingsDialogToast(ok ? "Binding updated live" : "Shortcut invalid or already assigned; previous binding kept")
         SettingsDialogPushState()
     } else if (msgType = "resetBinding" && msg.Has("id")) {
-        ok := ActionRegistryResetBinding(String(msg["id"]))
+        id := String(msg["id"])
+        ok := (id = "plugin.quickNoteMd") ? SettingsDialogSetQnmdHotkey("#!m") : ActionRegistryResetBinding(id)
         SettingsDialogToast(ok ? "Reset to default" : "Default shortcut conflicts; previous binding kept")
         SettingsDialogPushState()
     } else if (msgType = "setCustomHotstring" && msg.Has("trigger")) {
@@ -174,18 +177,31 @@ SettingsDialogOnMessage(sender, args) {
         SettingsDialogPushState()
     } else if (msgType = "savePluginQnmd") {
         en := msg.Has("enabled") ? _ActionToBool(msg["enabled"]) : true
-        hk := msg.Has("hotkey") ? String(msg["hotkey"]) : "#!m"
+        hk := IsSet(QNMD_HotkeyToggle) ? QNMD_HotkeyToggle : "#!m"
         themeMode := msg.Has("themeMode") ? String(msg["themeMode"]) : "auto"
         rec := Map()
         rec["enabled"] := JsonBool(en)
         rec["hotkey"] := hk
         rec["themeMode"] := themeMode
         SettingsStoreSet("plugins", "quickNoteMd", rec, true)
-        if IsSet(QNMD_ApplyConfig)
-            try QNMD_ApplyConfig(en, hk)
+        if IsSet(QNMD_SetEnabled)
+            try QNMD_SetEnabled(en)
         if IsSet(QNMD_SetThemeMode)
             try QNMD_SetThemeMode(themeMode)
+        if IsSet(QNMD_SetBackdropMode)
+            try QNMD_SetBackdropMode(msg.Has("backdropMode") ? String(msg["backdropMode"]) : "acrylic")
         SettingsDialogToast("QuickNoteMD updated")
+        SettingsDialogPushState()
+    } else if (msgType = "setQnmdTint" && msg.Has("color") && msg.Has("transparency")) {
+        ; Sent while the slider moves: no toast or state push.
+        if IsSet(QNMD_SetTint)
+            try QNMD_SetTint(String(msg["color"]), msg["transparency"])
+    } else if (msgType = "resetQnmdTint") {
+        if IsSet(QNMD_ResetTint)
+            try QNMD_ResetTint()
+        SettingsDialogPushState()
+    } else if (msgType = "resetQnmdAll") {
+        SettingsDialogResetQnmd()
         SettingsDialogPushState()
     } else if (msgType = "openSoundSwapConfig") {
         if IsSet(SWAP_OpenConfigWindowFromTray)
@@ -202,6 +218,37 @@ SettingsDialogOnMessage(sender, args) {
         SettingsDialogToast("SoundSwap settings saved")
         SettingsDialogPushState()
     }
+}
+
+; QuickNoteMD owns its hotkey (config.ini), so it is not a registry action.
+; An empty key clears the hotkey.
+SettingsDialogSetQnmdHotkey(key) {
+    global QNMD_HotkeyToggle
+    if !IsSet(QNMD_ReregisterHotkey)
+        return false
+    unchanged := key != "" && _ActionCanonicalHotkey(key) = _ActionCanonicalHotkey(QNMD_HotkeyToggle)
+    if (key != "" && !unchanged && !_ActionCanUseHotkey("plugin.quickNoteMd", key))
+        return false
+    QNMD_ReregisterHotkey(key)
+    return true
+}
+
+; Back to defaults: enabled, hotkey, theme, backdrop and both tints. Notes and window
+; position are left alone.
+SettingsDialogResetQnmd() {
+    if !IsSet(QNMD_SetEnabled)
+        return
+    hotkeyOk := SettingsDialogSetQnmdHotkey("#!m")
+    QNMD_SetEnabled(true)
+    QNMD_SetThemeMode("auto")
+    QNMD_SetBackdropMode("acrylic")
+    QNMD_ResetAllTints()
+    rec := Map()
+    rec["enabled"] := JsonBool(true)
+    rec["hotkey"] := QNMD_HotkeyToggle
+    rec["themeMode"] := "auto"
+    SettingsStoreSet("plugins", "quickNoteMd", rec, true)
+    SettingsDialogToast(hotkeyOk ? "QuickNoteMD reset to defaults" : "Reset, but Win+Alt+M is taken; hotkey unchanged")
 }
 
 ; Suspend normal hotkeys while the WebView captures a shortcut. Suspend-exempt
@@ -267,6 +314,15 @@ SettingsDialogPushState(opening := false) {
     qnmdCfg["hotkey"] := IsSet(QNMD_HotkeyToggle) ? QNMD_HotkeyToggle : "#!m"
     qnmdCfg["themeMode"] := (IsSet(qnmd) && HasProp(qnmd, "themeMode")) ? qnmd.themeMode : "auto"
 
+    qnmdCfg["backdropMode"] := (IsSet(qnmd) && HasProp(qnmd, "backdropMode")) ? qnmd.backdropMode : "acrylic"
+
+    if (IsSet(qnmd) && HasProp(qnmd, "tint")) {
+        theme := qnmd.dark ? "dark" : "light"
+        qnmdCfg["tintTheme"] := theme
+        qnmdCfg["tintColor"] := qnmd.tint[theme].color
+        qnmdCfg["tintTransparency"] := qnmd.tint[theme].transparency
+    }
+
     ssCfg := Map()
     ssCfg["enabled"] := JsonBool(true)
     ssCfg["micHotkey"] := "#!F11"
@@ -301,6 +357,7 @@ SettingsDialogPushState(opening := false) {
     payload["plugins"] := plugins
     payload["actions"] := ActionRegistryList()
     payload["customHotstrings"] := (cfg.Has("customHotstrings") && cfg["customHotstrings"] is Map) ? cfg["customHotstrings"] : Map()
+    payload["fileHotstrings"] := HotstringFileList(A_ScriptDir "\custom\.mslrc.ahk")
     payload["sysinfo"] := sysinfo
 
     try MWS_SettingsDlg.wv.PostWebMessageAsJson(JsonStringify(payload))

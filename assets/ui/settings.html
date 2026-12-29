@@ -337,6 +337,30 @@
     transition: opacity 0.18s;
   }
   .toast.show { opacity: 1; }
+  /* Hotstrings: filter, collapsible groups, one line per entry */
+  .hs-filter { width: 100%; margin-bottom: 12px; padding: 7px 10px; font: inherit; color: var(--text-main); background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 6px; color-scheme: dark; }
+  .hs-group > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+  .hs-group > summary::-webkit-details-marker { display: none; }
+  .hs-group > summary::before { content: '\25B8'; }
+  .hs-group[open] > summary::before { content: '\25BE'; }
+  .hs-group > summary .muted { margin-left: auto; }
+  .hs-group[open] > summary { margin-bottom: 10px; }
+  .hs-add { margin-bottom: 10px; }
+  #newHsTrigger { width: 150px; }
+  #newHsReplace { flex: 1; min-width: 180px; }
+  .hs-text { table-layout: fixed; width: 100%; }
+  .hs-text th:first-child { width: 28%; }
+  #panel-hotstrings .hs-text th:nth-child(3) { width: 80px; }
+  .hs-text td { overflow-wrap: anywhere; }
+  .clamp { display: block; width: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clamp[aria-expanded="true"] { white-space: pre-wrap; }
+
+  @media (max-width: 640px) {
+    .hs-group > summary .muted { display: none; }
+    .hs-add > * { width: 100% !important; flex: none !important; }
+    .hs-text th:first-child { width: 38%; }
+  }
+  .titlebar-left { app-region: drag; }
 </style>
 </head>
 <body>
@@ -434,36 +458,36 @@
 
     <!-- Hotstrings -->
     <div class="panel" id="panel-hotstrings">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Built-in Hotstrings</div>
-          <span class="muted">Live edit or disable</span>
-        </div>
+      <input type="search" id="hsFilter" class="hs-filter" placeholder="Filter by name, trigger or text" aria-label="Filter hotstrings">
+
+      <details class="card hs-group" open>
+        <summary><span class="card-title">Built-in</span><span class="badge hs-count"></span><span class="muted">Live edit or disable</span></summary>
         <table class="table-list">
-          <thead>
-            <tr><th>Name</th><th>Trigger</th><th>Enabled</th><th></th></tr>
-          </thead>
+          <thead><tr><th>Name</th><th>Trigger</th><th>Enabled</th><th></th></tr></thead>
           <tbody id="hotstringsBody"></tbody>
         </table>
-      </div>
+      </details>
 
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Custom Unicode Hotstrings</div>
-          <span class="muted">Supports emojis, box-drawing &amp; Nerd Fonts</span>
-        </div>
-        <div class="row-inline" style="margin-bottom: 10px;">
-          <input type="text" id="newHsTrigger" placeholder="Trigger (e.g. ;rocket)" style="width: 150px;">
-          <input type="text" id="newHsReplace" placeholder="Replacement (e.g. 🚀 Ready!)" style="flex: 1;">
+      <details class="card hs-group" open>
+        <summary><span class="card-title">Added in Settings</span><span class="badge hs-count"></span><span class="muted">Emojis, box-drawing &amp; Nerd Fonts</span></summary>
+        <div class="row-inline hs-add">
+          <input type="text" id="newHsTrigger" placeholder="Trigger (e.g. ;rocket)" aria-label="New trigger">
+          <input type="text" id="newHsReplace" placeholder="Replacement (e.g. 🚀 Ready!)" aria-label="New replacement">
           <button class="btn" id="btnAddCustomHs">Add</button>
         </div>
-        <table class="table-list">
-          <thead>
-            <tr><th>Trigger</th><th>Replacement</th><th></th></tr>
-          </thead>
+        <table class="table-list hs-text">
+          <thead><tr><th>Trigger</th><th>Replacement</th><th></th></tr></thead>
           <tbody id="customHsBody"></tbody>
         </table>
-      </div>
+      </details>
+
+      <details class="card hs-group">
+        <summary><span class="card-title">From .mslrc.ahk</span><span class="badge hs-count"></span><span class="muted">Read-only, edit in the file</span></summary>
+        <table class="table-list hs-text">
+          <thead><tr><th>Trigger</th><th>Replacement</th></tr></thead>
+          <tbody id="fileHsBody"></tbody>
+        </table>
+      </details>
     </div>
 
     <!-- Window Management -->
@@ -529,11 +553,10 @@
         </div>
         <div class="row-inline" style="justify-content: space-between; margin-bottom: 10px;">
           <div class="row-inline">
-            <label for="inpQnmdKey">Toggle shortcut:</label>
-            <input type="text" id="inpQnmdKey" class="key-input" value="#!m">
-            <span class="muted">AHK syntax (e.g. #!m for Win+Alt+M).</span>
+            <span>Show/Hide Hotkey:</span>
+            <button type="button" class="btn btn-sm shortcut" id="btnQnmdKey" aria-label="Change the QuickNote MD show/hide hotkey"></button>
+            <button type="button" class="btn btn-sm" id="btnResetQnmdKey">Reset</button>
           </div>
-          <button class="btn" id="btnSaveQnmd">Save</button>
         </div>
         <div class="row-inline">
           <label for="selQnmdTheme">Theme Mode:</label>
@@ -542,7 +565,41 @@
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
+          <label for="selQnmdBackdrop">Backdrop:</label>
+          <select id="selQnmdBackdrop" class="key-input" style="width: auto; padding: 4px 8px;">
+            <option value="acrylic">Acrylic (blur)</option>
+            <option value="mica">Mica (wallpaper tint)</option>
+            <option value="normal">Normal (solid)</option>
+          </select>
         </div>
+        <div id="qnmdAcrylic" style="margin-top: 12px;">
+          <div class="row-inline">
+            <label for="inpQnmdTint">Tint colour (<span class="qnmd-theme">dark</span> theme):</label>
+            <input type="color" id="inpQnmdTint">
+            <label for="rngQnmdTransparency">Transparency:</label>
+            <input type="range" id="rngQnmdTransparency" min="0" max="80" step="1">
+            <output id="outQnmdTransparency" for="rngQnmdTransparency"></output>
+            <button type="button" class="btn btn-sm" id="btnResetTint">Reset</button>
+          </div>
+          <p class="muted" id="qnmdContrast" role="status" style="margin-top: 6px;"></p>
+        </div>
+        <p class="muted" id="qnmdMica" style="margin-top: 12px;" hidden>Mica has no settings of its own.</p>
+        <div style="margin-top: 8px; text-align: right;">
+          <button type="button" class="btn btn-sm" id="btnResetQnmdAll">Reset all to defaults</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Acrylic and Mica</div></div>
+        <p><strong>Acrylic</strong> blurs what's behind the window.</p>
+        <p style="margin-top: 4px;"><strong>Mica</strong> is never see-through; it only borrows a soft colour from the wallpaper.</p>
+        <p class="muted" style="margin-top: 6px;">Windows settings that affect them:</p>
+        <ul class="muted" style="margin: 2px 0 0 18px; line-height: 1.45;">
+          <li><strong>Personalization &gt; Colors &gt; Transparency effects:</strong> off makes the note solid.</li>
+          <li><strong>Energy saver</strong> or <strong>high contrast:</strong> also makes it solid.</li>
+          <li><strong>Desktop wallpaper:</strong> sets Mica's colour.</li>
+          <li><strong>Blur strength</strong> is fixed by Windows; apps cannot change it.</li>
+        </ul>
       </div>
 
       </section>
@@ -699,15 +756,60 @@
     });
   });
 
-  // Save QuickNoteMD
-  document.getElementById('btnSaveQnmd').addEventListener('click', () => {
+  // QuickNoteMD changes apply as soon as they are made.
+  function applyQnmd() {
     post({
       type: 'savePluginQnmd',
       enabled: getToggle('tglQnmd'),
-      hotkey: document.getElementById('inpQnmdKey').value.trim(),
-      themeMode: document.getElementById('selQnmdTheme').value
+      themeMode: document.getElementById('selQnmdTheme').value,
+      backdropMode: document.getElementById('selQnmdBackdrop').value
     });
+  }
+  // Registered after bindToggle, so the toggle already shows its new state.
+  document.getElementById('tglQnmd').addEventListener('click', applyQnmd);
+  document.getElementById('selQnmdTheme').addEventListener('change', applyQnmd);
+  document.getElementById('selQnmdBackdrop').addEventListener('change', applyQnmd);
+
+  // Acrylic tint: applies while you drag.
+  let qnmdTintTheme = 'dark';
+  function showBackdropOptions() {
+    const mode = document.getElementById('selQnmdBackdrop').value;
+    document.getElementById('qnmdAcrylic').hidden = mode !== 'acrylic';
+    document.getElementById('qnmdMica').hidden = mode !== 'mica';
+  }
+  function showTint() {
+    const color = document.getElementById('inpQnmdTint').value;
+    const transparency = Number(document.getElementById('rngQnmdTransparency').value);
+    document.getElementById('outQnmdTransparency').textContent = transparency + '%';
+    // Worst case for body text: a white window behind dark theme, black behind light.
+    const dark = qnmdTintTheme === 'dark';
+    const alpha = 1 - transparency / 100, behind = dark ? 255 : 0;
+    const luminance = (rgb) => rgb.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const mixed = [1, 3, 5].map((i) => alpha * parseInt(color.substr(i, 2), 16) + (1 - alpha) * behind);
+    const text = dark ? [251, 251, 251] : [26, 32, 35];
+    const [hi, lo] = [luminance(text), luminance(mixed)].sort((x, y) => y - x);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    document.getElementById('qnmdContrast').textContent = `Body text contrast, worst case: ${ratio.toFixed(1)}:1 ` +
+      (ratio >= 7 ? '(very readable)' : ratio >= 4.5 ? '(readable)' : '(hard to read over a ' + (dark ? 'bright' : 'dark') + ' window)');
+  }
+  function applyTint() {
+    showTint();
+    post({ type: 'setQnmdTint', color: document.getElementById('inpQnmdTint').value,
+      transparency: Number(document.getElementById('rngQnmdTransparency').value) });
+  }
+  document.getElementById('inpQnmdTint').addEventListener('input', applyTint);
+  document.getElementById('rngQnmdTransparency').addEventListener('input', applyTint);
+  document.getElementById('btnResetTint').addEventListener('click', () => post({ type: 'resetQnmdTint' }));
+  document.getElementById('selQnmdBackdrop').addEventListener('change', showBackdropOptions);
+  document.getElementById('btnResetQnmdAll').addEventListener('click', () => post({ type: 'resetQnmdAll' }));
+
+  // Same recorder as the Hotkeys tab.
+  let qnmdKey = '#!m';
+  document.getElementById('btnQnmdKey').addEventListener('click', () => {
+    openRecorder({ id: 'plugin.quickNoteMd', label: 'QuickNote MD Show/Hide', enabled: !!qnmdKey, currentKey: qnmdKey });
   });
+  document.getElementById('btnResetQnmdKey').addEventListener('click', () => post({ type: 'resetBinding', id: 'plugin.quickNoteMd' }));
 
   // Configure SoundSwap Filtered Devices
   document.getElementById('btnConfigSoundSwap').addEventListener('click', () => {
@@ -864,24 +966,64 @@
     });
   }
 
-  function renderCustomHotstrings(mapObj) {
+  // One line per replacement; click to see the whole text.
+  function clampCell(text) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'clamp';
+    button.setAttribute('aria-expanded', 'false');
+    button.textContent = text;
+    button.addEventListener('click', () => button.setAttribute('aria-expanded', button.getAttribute('aria-expanded') !== 'true'));
+    const td = document.createElement('td');
+    td.append(button);
+    return td;
+  }
+
+  function hotstringRow(trigger, replacement) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><code>${escapeHtml(trigger)}</code></td>`;
+    tr.append(clampCell(replacement));
+    return tr;
+  }
+
+  function renderCustomHotstrings(mapObj, fileList) {
     const body = document.getElementById('customHsBody');
+    const fileBody = document.getElementById('fileHsBody');
     body.innerHTML = '';
-    const entries = Object.entries(mapObj || {});
-    if (entries.length === 0) {
-      body.innerHTML = '<tr><td colspan="3" class="muted">No custom hotstrings yet.</td></tr>';
-      return;
-    }
-    entries.forEach(([trigger, item]) => {
-      const tr = document.createElement('tr');
-      const rep = (item && item.replacement) ? item.replacement : '';
-      tr.innerHTML = `<td><code>${trigger}</code></td><td>${rep}</td><td><button class="btn btn-sm btn-danger">Delete</button></td>`;
-      tr.querySelector('button').addEventListener('click', () => {
-        post({ type: 'deleteCustomHotstring', trigger });
-      });
+    fileBody.innerHTML = '';
+    Object.entries(mapObj || {}).forEach(([trigger, item]) => {
+      const tr = hotstringRow(trigger, (item && item.replacement) || '');
+      tr.insertAdjacentHTML('beforeend', '<td><button class="btn btn-sm btn-danger">Delete</button></td>');
+      tr.querySelector('.btn-danger').addEventListener('click', () => post({ type: 'deleteCustomHotstring', trigger }));
       body.appendChild(tr);
     });
+    (fileList || []).forEach((item) => fileBody.appendChild(hotstringRow(item.trigger, item.replacement)));
+    filterHotstrings();
   }
+
+  // Filtering opens every group with a match; clearing it restores what was open.
+  function filterHotstrings() {
+    const query = document.getElementById('hsFilter').value.trim().toLowerCase();
+    document.querySelectorAll('.hs-group').forEach((group) => {
+      const rows = [...group.querySelectorAll('tbody tr')];
+      let shown = 0;
+      rows.forEach((tr) => {
+        const trigger = tr.querySelector('input[type="text"]');
+        const text = (tr.textContent + ' ' + (trigger ? trigger.value : '')).toLowerCase();
+        tr.hidden = !!query && !text.includes(query);
+        if (!tr.hidden) shown++;
+      });
+      group.querySelector('.hs-count').textContent = query ? `${shown} of ${rows.length}` : rows.length;
+      if (query) {
+        if (group.dataset.wasOpen === undefined) group.dataset.wasOpen = group.open;
+        group.open = shown > 0;
+      } else if (group.dataset.wasOpen !== undefined) {
+        group.open = group.dataset.wasOpen === 'true';
+        delete group.dataset.wasOpen;
+      }
+    });
+  }
+  document.getElementById('hsFilter').addEventListener('input', filterHotstrings);
 
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', (ev) => {
@@ -904,8 +1046,17 @@
         }
         if (data.plugins && data.plugins.quickNoteMd) {
           setToggle('tglQnmd', data.plugins.quickNoteMd.enabled, 'lblQnmd');
-          document.getElementById('inpQnmdKey').value = data.plugins.quickNoteMd.hotkey || '#!m';
+          qnmdKey = data.plugins.quickNoteMd.hotkey || '';
+          showShortcut(document.getElementById('btnQnmdKey'), qnmdKey);
           document.getElementById('selQnmdTheme').value = data.plugins.quickNoteMd.themeMode || 'auto';
+          document.getElementById('selQnmdBackdrop').value = data.plugins.quickNoteMd.backdropMode || 'acrylic';
+          const qn = data.plugins.quickNoteMd;
+          qnmdTintTheme = qn.tintTheme || 'dark';
+          document.querySelector('.qnmd-theme').textContent = qnmdTintTheme;
+          document.getElementById('inpQnmdTint').value = qn.tintColor || '#170a22';
+          document.getElementById('rngQnmdTransparency').value = qn.tintTransparency ?? 38;
+          showTint();
+          showBackdropOptions();
         }
         if (data.plugins && data.plugins.soundSwap) {
           setToggle('tglSoundSwap', data.plugins.soundSwap.enabled, 'lblSoundSwap');
@@ -913,7 +1064,7 @@
           document.getElementById('inpSsOut').value = data.plugins.soundSwap.outHotkey || '#!F12';
         }
         renderActions(data.actions);
-        renderCustomHotstrings(data.customHotstrings);
+        renderCustomHotstrings(data.customHotstrings, data.fileHotstrings);
         if (data.sysinfo) {
           document.getElementById('sysVersion').textContent = data.sysinfo.version || '—';
           document.getElementById('sysAhk').textContent = data.sysinfo.ahkVersion || '—';

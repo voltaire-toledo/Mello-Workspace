@@ -1,7 +1,5 @@
 = Mello-Workspace (MWS) - Changelog
 
-* Fixed the window management trigger's numpad lookup and corrected the About dialog changelog link.
-* Clarified date and time hotstring usage in the README.
 :toc:
 :toclevels: 2
 :icons: font
@@ -12,7 +10,37 @@ All notable changes to the *Mello-Workspace* (MWS) project are documented in thi
 
 == [0.6] - In Development
 
+* Fixed the window management trigger's numpad lookup and corrected the About dialog changelog link.
+* Clarified date and time hotstring usage in the README.
 * Settings groups modifier key labels without plus signs, retaining the plus before the final key.
+
+=== Changes - 2026-12-28
+
+* QuickNoteMD keeps its Acrylic backdrop when the window loses focus instead of switching to a solid background.
+
+* QuickNoteMD text, links, callouts, and badges have much stronger contrast in light and dark modes.
+
+* kbd:[Ctrl+0] now resets the QuickNoteMD zoom to 100%.
+
+* Settings can switch the QuickNoteMD backdrop between Acrylic, Mica, and Normal.
+
+* Settings has a tint colour picker and transparency slider for QuickNoteMD Acrylic, applied live and kept per theme. *Reset all to defaults* restores every QuickNoteMD setting without touching notes.
+
+* QuickNoteMD settings apply as soon as you change them; its Save button is gone.
+
+* QuickNoteMD's light theme uses a muted green instead of white, matching the rest of the app.
+
+* QuickNoteMD dark Acrylic is more see-through. Text keeps at least 4.5:1 (WCAG AA) over a white window, and 7:1 over mid-toned and dark ones.
+
+* The Settings and About windows can be dragged by their title bars.
+
+* Fixed the QuickNoteMD hotkey stopping after its plugin settings were saved.
+
+* Settings shows the QuickNoteMD *Show/Hide Hotkey* as keycaps and changes it with the same recorder as the Hotkeys tab. Saving the QuickNoteMD enabled switch now applies immediately.
+
+* Settings lists the hotstrings from `custom\.mslrc.ahk` (read-only) on the Hotstrings tab.
+
+* The Settings Hotstrings tab has a filter box and collapsible groups, and shows one line per entry. The Settings window can be resized and its layout adapts.
 
 === Changes - 2026-12-27
 

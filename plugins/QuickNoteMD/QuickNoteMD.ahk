@@ -37,20 +37,22 @@ global QNMD_MIN_W := 320, QNMD_MIN_H := 240
 global QNMD_Enabled := true
 global QNMD_HotkeyToggle := "#!m"
 
-global qnmd := { gui: "", host: "", wvc: "", wv: "", geom: "", dark: true, themeMode: "auto", themeMenu: "", backdrop: false, ready: false, nc: "", wmr: "", nwr: "", ns: "" }
+global qnmd := { gui: "", host: "", wvc: "", wv: "", geom: "", dark: true, themeMode: "auto", themeMenu: "", backdropMode: "acrylic", backdrop: false, ready: false, nc: "", wmr: "", nwr: "", ns: "" }
 
 if !DirExist(QNMD_DIR)
     DirCreate(QNMD_DIR)
 
 OnMessage(0x1A, QNMD_OnSettingChange)   ; WM_SETTINGCHANGE -> live theme flip
 OnMessage(0x031E, QNMD_OnBackdropChange) ; WM_DWMCOMPOSITIONCHANGED
-OnMessage(0x0006, QNMD_OnBackdropChange) ; WM_ACTIVATE -> solid fallback when inactive
+OnMessage(0x0086, QNMD_OnNcActivate)     ; WM_NCACTIVATE -> keep the backdrop when unfocused
 OnMessage(0x0218, QNMD_OnPowerChange) ; WM_POWERBROADCAST
 OnExit(QNMD_SaveGeometry)
 OnExit(QNMD_ClearPowerNotifications)
 
 QNMD_InitPowerNotifications()
 QNMD_LoadConfig()
+try qnmd.backdropMode := IniRead(QNMD_INI, "theme", "backdrop", "acrylic")
+QNMD_LoadTint()
 QNMD_RegisterHotkeys()
 
 ; ── Config persistence ───────────────────────────────────────────
@@ -94,7 +96,7 @@ QNMD_RegisterHotkeys() {
     try Hotkey(QNMD_HotkeyToggle, "Off")
     if !QNMD_Enabled
         return
-    try Hotkey(QNMD_HotkeyToggle, (*) => QNMD_Toggle())
+    try Hotkey(QNMD_HotkeyToggle, (*) => QNMD_Toggle(), "On") ; "On": it may have just been turned Off
 }
 
 ; Called from the About dialog's Plugins tab (SoundSwap-style config: Save applies without a
@@ -122,6 +124,8 @@ Esc::QNMD_Hide()
 ^NumpadAdd::QNMD_AdjustZoom(0.1)
 ^-::QNMD_AdjustZoom(-0.1)
 ^NumpadSub::QNMD_AdjustZoom(-0.1)
+^0::QNMD_ResetZoom()
+^Numpad0::QNMD_ResetZoom()
 #HotIf
 
 ; ---- show / hide / toggle ---------------------------------------------------
@@ -253,8 +257,19 @@ QNMD_OnBackdropChange(wParam, lParam, msg, hwnd) {
     global qnmd
     if (qnmd.gui = "" || hwnd != qnmd.gui.Hwnd)
         return
-    ; WM_ACTIVATE arrives before the foreground-window change has completed.
+    ; Re-apply after DWM has finished handling the composition change.
     SetTimer(QNMD_RefreshBackdrop, -1)
+}
+
+; Windows paints Acrylic/Mica solid on inactive windows. Answering the deactivation
+; with wParam=1 makes DWM keep drawing this window as active (focus still moves).
+QNMD_OnNcActivate(wParam, lParam, msg, hwnd) {
+    global qnmd
+    if (!IsSet(qnmd) || qnmd.gui = "" || hwnd != qnmd.gui.Hwnd || wParam || !qnmd.backdrop)
+        return
+    if IsSet(IsExcludedWindow) && IsExcludedWindow(hwnd)
+        return
+    return DllCall("DefWindowProcW", "ptr", hwnd, "uint", msg, "ptr", 1, "ptr", lParam, "ptr")
 }
 
 QNMD_RefreshBackdrop() {
@@ -309,7 +324,7 @@ QNMD_OnNavCompleted(sender, args) {
     content := ""
     try content := FileExist(QNMD_NOTE_FILE) ? FileRead(QNMD_NOTE_FILE, "UTF-8") : ""
     try qnmd.wv.ExecuteScriptAsync("QN.setTheme(" (qnmd.dark ? "true" : "false") ")")
-    try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(" (qnmd.backdrop ? "true" : "false") ")")
+    QNMD_PushBackdrop()
     try qnmd.wv.ExecuteScriptAsync("QN.loadNote(" QNMD_JSStr(content) ")")
     qnmd.ready := true
 }
@@ -417,6 +432,85 @@ QNMD_ToggleTheme(*) {
     QNMD_SetThemeMode(nextMode)
 }
 
+; "acrylic" (blurs what is behind), "mica" (wallpaper tint) or "normal" (solid, lowest GPU use).
+QNMD_SetBackdropMode(mode) {
+    global qnmd, QNMD_INI
+    qnmd.backdropMode := (mode = "mica" || mode = "normal") ? mode : "acrylic"
+    try IniWrite(qnmd.backdropMode, QNMD_INI, "theme", "backdrop")
+    if (qnmd.gui != "")
+        QNMD_ApplyBackdrop(qnmd.gui.Hwnd, qnmd.dark)
+}
+
+; ---- Acrylic tint --------------------------------------------------------------
+; The colour layered over Acrylic, per theme. Transparency is 0-80 percent.
+; Windows fixes the blur strength, so there is no blur setting.
+QNMD_TintDefault(theme) {
+    return theme = "dark" ? { color: "#170a22", transparency: 38 } : { color: "#eaf3ec", transparency: 25 }
+}
+
+QNMD_TintValid(color, transparency) {
+    return RegExMatch(color, "i)^#[0-9a-f]{6}$") && IsInteger(transparency) && transparency >= 0 && transparency <= 80
+}
+
+QNMD_LoadTint() {
+    global qnmd, QNMD_INI
+    qnmd.tint := Map()
+    for theme in ["dark", "light"] {
+        tint := QNMD_TintDefault(theme)
+        try {
+            color := IniRead(QNMD_INI, "tint", theme "Color", tint.color)
+            transparency := IniRead(QNMD_INI, "tint", theme "Transparency", tint.transparency)
+            if QNMD_TintValid(color, transparency)
+                tint := { color: color, transparency: Integer(transparency) }
+        }
+        qnmd.tint[theme] := tint
+    }
+}
+
+; Applies to the theme currently showing.
+QNMD_SetTint(color, transparency) {
+    global qnmd, QNMD_INI
+    if !QNMD_TintValid(color, transparency)
+        return false
+    theme := qnmd.dark ? "dark" : "light"
+    qnmd.tint[theme] := { color: color, transparency: Integer(transparency) }
+    try {
+        IniWrite(color, QNMD_INI, "tint", theme "Color")
+        IniWrite(Integer(transparency), QNMD_INI, "tint", theme "Transparency")
+    }
+    QNMD_PushBackdrop()
+    return true
+}
+
+QNMD_ResetTint() {
+    global qnmd
+    tint := QNMD_TintDefault(qnmd.dark ? "dark" : "light")
+    QNMD_SetTint(tint.color, tint.transparency)
+}
+
+QNMD_ResetAllTints() {
+    global qnmd, QNMD_INI
+    for theme in ["dark", "light"]
+        qnmd.tint[theme] := QNMD_TintDefault(theme)
+    try IniDelete(QNMD_INI, "tint")
+    QNMD_PushBackdrop()
+}
+
+; Tells the page which backdrop is active; only Acrylic takes the user's tint.
+QNMD_PushBackdrop() {
+    global qnmd
+    if (qnmd.wv = "")
+        return
+    css := ""
+    if (qnmd.backdrop && qnmd.backdropMode = "acrylic") {
+        tint := qnmd.tint[qnmd.dark ? "dark" : "light"]
+        rgb := Integer("0x" SubStr(tint.color, 2))
+        css := Format("rgba({}, {}, {}, {:.2f})", rgb >> 16, (rgb >> 8) & 255, rgb & 255, 1 - tint.transparency / 100)
+    }
+    mica := qnmd.backdropMode = "mica"
+    try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(" (qnmd.backdrop ? "true" : "false") ", " (mica ? "true" : "false") ", '" css "')")
+}
+
 ; ---- zoom scaling ------------------------------------------------------------
 QNMD_AdjustZoom(delta) {
     global qnmd
@@ -427,6 +521,12 @@ QNMD_AdjustZoom(delta) {
         newZoom := Round(Min(Max(currentZoom + delta, 0.5), 3.0), 2)
         qnmd.wvc.ZoomFactor := newZoom
     }
+}
+
+QNMD_ResetZoom() {
+    global qnmd
+    if (qnmd.wvc != "")
+        try qnmd.wvc.ZoomFactor := 1.0
 }
 
 ; ---- persistence ----------------------------------------------------------------
@@ -529,30 +629,29 @@ QNMD_ApplyBackdrop(hwnd, isDark) {
         darkVal := isDark ? 1 : 0
         DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 20, "int*", darkVal, "uint", 4)
 
-        if !QNMD_CanUseBackdrop(hwnd) {
-            if (qnmd.wv != "")
-                try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(false)")
+        if (qnmd.backdropMode = "normal" || !QNMD_CanUseBackdrop()) {
+            ; DWMSBT_NONE = 1
+            DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 38, "int*", 1, "uint", 4)
+            QNMD_PushBackdrop()
             return
         }
 
-        ; DWMSBT_TRANSIENTWINDOW = 3: Desktop Acrylic (Windows 11 22H2+).
+        ; DWMSBT_MAINWINDOW = 2: Mica. DWMSBT_TRANSIENTWINDOW = 3: Desktop Acrylic (Windows 11 22H2+).
         ; Extend glass through the client area; never layer/fade the whole window.
         margins := Buffer(16, 0)
         NumPut("int", -1, margins)
         frameResult := DllCall("dwmapi\DwmExtendFrameIntoClientArea", "ptr", hwnd, "ptr", margins, "int")
-        backdropType := 3
+        backdropType := qnmd.backdropMode = "mica" ? 2 : 3
         backdropResult := DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 38, "int*", backdropType, "uint", 4, "int")
         qnmd.backdrop := (frameResult = 0 && backdropResult = 0)
     }
     ; Unsupported systems keep the page's solid theme background.
     if (qnmd.wv != "")
-        try qnmd.wv.ExecuteScriptAsync("QN.setBackdrop(" (qnmd.backdrop ? "true" : "false") ")")
+        QNMD_PushBackdrop()
 }
 
-QNMD_CanUseBackdrop(hwnd) {
+QNMD_CanUseBackdrop() {
     global qnmd
-    if !WinActive("ahk_id " hwnd)
-        return false
     for _, saving in qnmd.powerSaving {
         if saving
             return false

@@ -237,6 +237,50 @@ ActionRegistryList() {
     return list
 }
 
+; Read-only listing of the hotstrings declared in a script such as custom\.mslrc.ahk.
+HotstringFileList(path) {
+    try return HotstringParse(FileRead(path, "UTF-8"))
+    return []
+}
+
+HotstringParse(source) {
+    source := StrReplace(source, "`r")
+    source := RegExReplace(source, "ms)^\s*/\*.*?\*/")
+    list := [], pos := 1
+    while pos := RegExMatch(source, "m)^[ \t]*:[^:\n]*:((?:``.|[^``\n])+?)::[ \t]*(.*)$", &m, pos) {
+        item := Map()
+        item["trigger"] := _HotstringUnescape(m[1])
+        item["replacement"] := _HotstringDescribe(Trim(m[2]), source)
+        list.Push(item)
+        pos += m.Len
+    }
+    return list
+}
+
+; Resolve PasteWith("text") / SendText(variable) to the text it types; other code is shown as is.
+_HotstringDescribe(action, source) {
+    if (action = "")
+        return "(runs a script block)"
+    if !RegExMatch(action, "i)^(?:PasteWith|SendText)\((.*)\)$", &call)
+        return action
+    arg := Trim(call[1])
+    if RegExMatch(arg, "s)^([`"'])(.*)\1$", &literal)
+        return _HotstringUnescape(literal[2])
+    if RegExMatch(arg, "^\w+$") {
+        ; Continuation section: name := ( "line 1 ... line n" )
+        if RegExMatch(source, "ms)^[ \t]*\Q" arg "\E[ \t]*:=\s*\(\s*`"(.*?)`"\s*?\n\s*\)", &block)
+            return _HotstringUnescape(RegExReplace(block[1], "m)^[ \t]+"))
+        if RegExMatch(source, "m)^[ \t]*\Q" arg "\E[ \t]*:=[ \t]*`"(.*)`"[ \t]*$", &line)
+            return _HotstringUnescape(line[1])
+    }
+    return action
+}
+
+_HotstringUnescape(text) {
+    text := StrReplace(text, "``n", "`n")
+    return RegExReplace(text, "``(.)", "$1")
+}
+
 _ActionUnbind(id) {
     global MWS_ActiveBindings
     if !MWS_ActiveBindings.Has(id)

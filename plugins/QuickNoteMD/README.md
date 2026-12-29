@@ -17,7 +17,8 @@ Most "quick note" tools are either a browser tab you'll lose in five minutes, or
 | `Win + Ctrl + M` / `Win + Alt + M` | Show/hide the window (brings it to focus when showing) |
 | `Alt + V` | Toggle between **Edit** and **View** mode |
 | `Esc` / Click `X` | Hide window (your note is never destroyed, just hidden) |
-| `Ctrl + MouseWheel` | Adjust editor & preview font zoom size |
+| `Ctrl + MouseWheel`, `Ctrl` `+` / `-` | Adjust editor & preview font zoom size |
+| `Ctrl+0` | Reset zoom to 100% |
 | `Ctrl+B` / `Ctrl+I` | Bold / italic the selection *(Edit mode only)* |
 | `Ctrl+Shift+C` | Wrap selection in `code` *(Edit mode only)* |
 | `Ctrl+V` | Paste an image from the clipboard — embedded inline, not saved to a file |
@@ -56,9 +57,9 @@ The window follows the Windows light/dark setting automatically (`AppsUseLightTh
 
 ## Blurred background
 
-On Windows 11 22H2 or later, QuickNote MD uses native Desktop Acrylic to blur the desktop behind the note. Dark mode adds a fixed `#170a22` tint; light mode uses a pale tint. Text and images remain fully opaque.
+On Windows 11 22H2 or later, QuickNote MD uses native Desktop Acrylic to blur the desktop behind the note. In *Settings > Plugins > QuickNote MD* you can instead choose Mica (a faint wallpaper tint) or Normal (solid, lowest GPU use). For Acrylic you can set the tint colour and transparency, separately for light and dark themes; Windows fixes the blur strength. Mica follows your desktop wallpaper. Dark mode adds a fixed `#170a22` tint; light mode uses a pale tint. Text and images remain fully opaque.
 
-The window no longer fades on focus loss, and the old opacity shortcuts and saved opacity value are no longer used. QuickNote MD switches to its solid theme background when Battery Saver or Energy Saver is active, transparency effects are disabled, high contrast is enabled, or the window is inactive. Dark mode restores the original solid `#170a22`; light mode uses its solid light surfaces. Acrylic returns automatically when those conditions clear and the window is active. Systems without Acrylic support also use the solid theme background.
+The window no longer fades on focus loss, and the old opacity shortcuts and saved opacity value are no longer used. QuickNote MD switches to its solid theme background when Battery Saver or Energy Saver is active, transparency effects are disabled, or high contrast is enabled. Dark mode restores the original solid `#170a22`; light mode uses its solid light surfaces. Acrylic returns automatically when those conditions clear. Losing focus changes nothing: the window keeps its backdrop, and its title bar keeps the focused look. Systems without Acrylic support also use the solid theme background.
 
 ## Architecture note
 

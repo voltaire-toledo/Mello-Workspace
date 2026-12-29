@@ -210,9 +210,7 @@ QuickNote MD provides a distraction-free scratchpad built directly into Windows 
 ** kbd:[Ctrl+I] – Wrap text in `*italic*`.
 ** kbd:[Ctrl+Shift+C] – Wrap text in inline `code`.
 * **Clipboard Image Paste:** Press kbd:[Ctrl+V] while an image is on your clipboard to instantly embed it inline.
-* **Dynamic Opacity & Hover:**
-** Reduces opacity by 20% when unfocused so it never obscures your primary work.
-** Adjust opacity using kbd:[Alt+WheelUp] and kbd:[Alt+WheelDown] (25%–100%) while active or simply hovering over the window. Live opacity is displayed in the status bar (`#% tr`).
+* **Acrylic Backdrop:** On Windows 11 the note blurs the desktop behind it, and looks the same whether or not it has focus.
 * **Theme Modes:** Right-click the tray icon to choose between *Auto (Follow System)*, *Light*, or *Dark* theme.
 * **Auto-Save:** Notes and window positions are saved automatically to `%APPDATA%\Mello-Workspace\QuickNoteMD\`.
 ====

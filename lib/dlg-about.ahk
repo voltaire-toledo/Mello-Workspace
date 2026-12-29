@@ -61,6 +61,8 @@ ShowAboutDialog(*) {
     }
 
     wv := wvc.CoreWebView2
+    ; Lets CSS "app-region: drag" move the window; WebView2 holds the mouse otherwise.
+    try wv.Settings.IsNonClientRegionSupportEnabled := true
     wv.Settings.AreDefaultContextMenusEnabled := false
     wv.Settings.AreDevToolsEnabled := false
 
