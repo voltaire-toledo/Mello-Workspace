@@ -12,7 +12,7 @@ v0.5, 2026-09-19
 
 image:https://img.shields.io/badge/AutoHotkey-v2.0+-334455.svg[AutoHotkey v2,link=https://www.autohotkey.com/]
 image:https://img.shields.io/badge/Platform-Windows%2011%20%7C%20RDP-0078D6.svg[Windows 11]
-image:https://img.shields.io/badge/License-GPL--2.0-blue.svg[License: GPL-2.0,link=LICENSE]
+image:https://img.shields.io/badge/License-MIT-blue.svg[License: MIT,link=LICENSE]
 image:https://img.shields.io/badge/Version-0.5-emerald.svg[Version 0.5]
 
 [quote]
@@ -439,7 +439,7 @@ VT-Mello-Workspace/
 
 == License & Acknowledgements
 
-* **License:** Licensed under the link:LICENSE[GNU General Public License v2.0 (GPLv2)].
+* **License:** Licensed under the link:LICENSE[MIT License].
 * **AutoHotkey:** Powered by the link:https://www.autohotkey.com/[AutoHotkey v2] language.
 * **Icons:** Visual assets provided by link:https://icons8.com[Icons8].
 * **Community:** Inspired by the open-source AutoHotkey productivity community.

@@ -40,9 +40,9 @@
 </inlinemediaobject>
 <link xl:href="LICENSE"><inlinemediaobject>
 <imageobject>
-<imagedata fileref="https://img.shields.io/badge/License-GPL&#8212;&#8203;2.0-blue.svg"/>
+<imagedata fileref="https://img.shields.io/badge/License-MIT-blue.svg"/>
 </imageobject>
-<textobject><phrase>License: GPL-2.0</phrase></textobject>
+<textobject><phrase>License: MIT</phrase></textobject>
 </inlinemediaobject></link>
 <inlinemediaobject>
 <imageobject>
@@ -573,7 +573,7 @@ Bottom-Right Corner (Quarter)</simpara></entry>
 <title>License &amp; Acknowledgements</title>
 <itemizedlist>
 <listitem>
-<simpara><emphasis role="strong">License:</emphasis> This project is licensed under the <link xl:href="LICENSE">GNU General Public License v2.0 (GPLv2)</link>.</simpara>
+<simpara><emphasis role="strong">License:</emphasis> This project is licensed under the <link xl:href="LICENSE">MIT License</link>.</simpara>
 </listitem>
 <listitem>
 <simpara><emphasis role="strong">AutoHotkey:</emphasis> Powered by the <link xl:href="https://www.autohotkey.com/">AutoHotkey v2</link> language.</simpara>
