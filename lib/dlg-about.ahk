@@ -126,7 +126,7 @@ AboutDialogPushStats() {
     payload["type"] := "stats"
     payload["version"] := thisapp_version
     payload["ram"] := AboutFormatWorkingSet()
-    payload["license"] := "GPLv2 License"
+    payload["license"] := "MIT License"
     payload["uptime"] := AboutFormatUptime(A_TickCount - __StartTime)
     payload["ahkVersion"] := A_AhkVersion
 

@@ -233,7 +233,7 @@ ConstructAboutDialog(*) {
   aboutDlg.SetFont("c353881 q5 s10", guiFont)
   aboutDlg.Add("Text", "xp yp+25 w260", "Version: " thisapp_version)
   aboutDlg.Add("Text", "yp w260", "Working Set (RAM): " memMB " MB")
-  aboutDlg.Add("Text", "xp-268 yp+20 w260", "Licensed under the GPLv2 License")
+  aboutDlg.Add("Text", "xp-268 yp+20 w260", "Licensed under the MIT License")
   aboutDlg.Add("Text", "yp w260", "Uptime: " UptimeString)
   
   aboutDlg.SetFont("c0066cc Bold q5 s9", guiFont)
