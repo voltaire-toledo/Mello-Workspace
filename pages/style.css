@@ -6,12 +6,12 @@
    ========================================================================== */
 
 :root {
-  /* Refined, quiet architectural palette */
-  --bg-primary: #F4F1EA;          /* Eggshell white / natural linen */
-  --bg-surface: #FAFAF7;          /* Soft clean card surface */
-  --bg-surface-elevated: #EDE8DE; /* Recessed tray surface */
-  --bg-dark: #1A1918;             /* Deep espresso charcoal */
-  --bg-dark-surface: #242220;     /* Muted dark card */
+  /* Warm editorial palette inspired by vintage mechanical keycaps and the Mello badge */
+  --bg-primary: #F9F7F2;          /* Warm matte ivory paper */
+  --bg-surface: #FFFFFF;          /* Pure card surface */
+  --bg-surface-elevated: #F1ECE1; /* Subtly recessed tray */
+  --bg-dark: #1E1C1A;             /* Deep espresso charcoal */
+  --bg-dark-surface: #282522;     /* Warm dark card */
 
   --text-main: #242220;           /* Soft rich black */
   --text-muted: #6B6661;          /* Warm slate gray */
@@ -24,26 +24,24 @@
   --accent-teal: #2D6A4F;         /* Deep vintage forest teal */
   --accent-clay: #C46238;         /* Earthy clay */
 
-  --border-subtle: #E2DDD2;
-  --border-strong: #CDC7B9;
-  --border-dark: #33302C;
+  --border-subtle: #E5DFC5;
+  --border-strong: #D5CCB5;
+  --border-dark: #383430;
 
-  /* Subtle, low-elevation shadows */
-  --shadow-sm: 0 1px 3px rgba(36, 34, 32, 0.03);
-  --shadow-md: 0 3px 8px rgba(36, 34, 32, 0.04);
-  --shadow-lg: 0 6px 18px rgba(36, 34, 32, 0.06);
-  --shadow-tactile: 0 1px 0 var(--border-strong);
+  --shadow-sm: 0 2px 4px rgba(36, 34, 32, 0.04);
+  --shadow-md: 0 8px 24px rgba(36, 34, 32, 0.07);
+  --shadow-lg: 0 16px 40px rgba(36, 34, 32, 0.1);
+  --shadow-tactile: 0 4px 0 var(--border-strong);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', "Cascadia Code", Consolas, monospace;
 
-  /* Sharper corners */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-pill: 3px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
 
-  --transition-gentle: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-gentle: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Base Reset & Typography */
@@ -121,7 +119,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(244, 241, 234, 0.92);
+  background: rgba(249, 247, 242, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
@@ -334,7 +332,6 @@ body {
 }
 
 .audio-play-icon {
-  font-size: 0.78rem;
   color: var(--accent-amber);
 }
 
@@ -390,9 +387,9 @@ body {
 
 .stage-frame {
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg), 0 6px 0 var(--border-strong);
   overflow: hidden;
 }
 
@@ -504,9 +501,10 @@ section {
 }
 
 .label-text {
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
@@ -626,9 +624,9 @@ section {
 
 .showcase-container {
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg), 0 6px 0 var(--border-strong);
   overflow: hidden;
 }
 
@@ -820,10 +818,6 @@ section {
 .audio-device.active {
   border-color: #52B788;
   background: #17241C;
-}
-
-.dev-icon {
-  font-size: 1.4rem;
 }
 
 .dev-info {
@@ -1027,9 +1021,11 @@ kbd {
 
 .feature-tag {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--accent-burgundy);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   margin-bottom: 0.65rem;
 }
 
@@ -1152,9 +1148,11 @@ kbd {
 
 .cheatsheet-table th {
   background: var(--bg-surface-elevated);
-  padding: 0.9rem 1.4rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  padding: 1rem 1.5rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -1221,8 +1219,9 @@ kbd {
 }
 
 .footer-links h5 {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--text-dim);
   margin-bottom: 1.1rem;
   font-family: var(--font-mono);

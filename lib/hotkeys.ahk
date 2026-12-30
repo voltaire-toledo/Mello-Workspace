@@ -13,11 +13,9 @@ sendHomeKey := () => Send("{Blind>^}{Home}")
 sendEndKey := () => Send("{Blind>^}{End}")
 
 ; ╭────────────────────────────────────────────────────────────────────────────────────────────╮
-; │  Core Hotkeys - Always Exempt from SUSPEND                                                 │
+; │  Core Hotkeys - Always Exempt from SUSPEND (Dynamic Action Registry)                       │
 ; ╰────────────────────────────────────────────────────────────────────────────────────────────╯
-#SuspendExempt
-; [Ctrl]+[Alt/⌥]+[Win]+[S] (MacOS: ⌘+^+⌥+R) Suspend this script
-^!#s:: {
+CoreActionSuspend(*) {
   Suspend (-1)
   if (A_IsSuspended = true) {
     TraySetIcon trayico_suspend
@@ -28,47 +26,62 @@ sendEndKey := () => Send("{Blind>^}{End}")
   }
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[R] (MacOS: ⌘+^+⌥+R) Reload this script
-^#!r:: {
+CoreActionReload(*) {
   if WinActive
     ReloadAndReturn
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[E] (MacOS: ⌘+^+⌥+E) to edit this script
-^!#e:: {
+CoreActionEdit(*) {
   EditAndReturn
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[F1] (MacOS: ⌘+^+⌥+F1) to open this App's Help -> About dialog
-^!#F1:: {
-  ShowHelpAbout
+CoreActionAbout(*) {
+  ShowAboutDialog()
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[F2] (MacOS: ⌘+^+⌥+F2) to open the AutoHotkey Help File
-^!#F2:: {
+CoreActionSettings(*) {
+  ShowSettingsDialog()
+}
+
+CoreActionAhkHelp(*) {
   ShowHelp
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[F2] (MacOS: ⌘+^+⌥+F2) to open the AutoHotkey Help File
-^!#F3:: {
+CoreActionAhkSpy(*) {
   ShowAHKSpy()
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[F12] (MacOS: ⌘+^+⌥+F12) to go to sleep mode
-^!#F12:: {
+CoreActionSleep(*) {
   Run "rundll32.exe powrprof.dll,SetSuspendState 0,1,0"
 }
 
-; [Ctrl]+[Alt/⌥]+[Win]+[F] (MacOS: ⌘+^+⌥+F) to open this script's folder in File Explorer
-^!#f:: {
+CoreActionOpenScriptDir(*) {
   Run "explorer.exe " A_ScriptDir
 }
 
-; [Ctrl][Win][F] to open this script's folder in File Explorer
-^#f:: {
+CoreActionOpenDocuments(*) {
   Run "explorer.exe " A_MyDocuments
 }
-#SuspendExempt False
+
+CoreActionMuteAllMics(*) {
+  if IsSet(SWAP_ToggleMuteAllMics)
+    SWAP_ToggleMuteAllMics()
+}
+
+ActionRegistryRegister("core.suspend", "Suspend / Resume Mello-Workspace", "Core", "^!#s", CoreActionSuspend, { suspendExempt: true, editable: false })
+ActionRegistryRegister("core.reload", "Reload Mello-Workspace", "Core", "^#!r", CoreActionReload, { suspendExempt: true, editable: false })
+ActionRegistryRegister("core.edit", "Edit Mello-Workspace Script", "Core", "^!#e", CoreActionEdit, { suspendExempt: true })
+ActionRegistryRegister("core.about", "Open About Dialog", "Core", "^!#F1", CoreActionAbout, { suspendExempt: true, editable: false })
+ActionRegistryRegister("core.settings", "Open Settings Dialog", "Core", "^!#,", CoreActionSettings, { suspendExempt: true, editable: false })
+ActionRegistryRegister("core.ahk_help", "Open AutoHotkey Help File", "Core", "^!#F2", CoreActionAhkHelp, { suspendExempt: true })
+ActionRegistryRegister("core.ahk_spy", "Open AutoHotkey Window Spy", "Core", "^!#F3", CoreActionAhkSpy, { suspendExempt: true })
+ActionRegistryRegister("core.sleep", "Put System to Sleep", "Core", "^!#F12", CoreActionSleep, { suspendExempt: true })
+ActionRegistryRegister("core.open_script_dir", "Open Script Folder", "Core", "^!#f", CoreActionOpenScriptDir, { suspendExempt: true })
+ActionRegistryRegister("core.open_documents", "Open Documents Folder", "Core", "^#f", CoreActionOpenDocuments, { suspendExempt: true })
+ActionRegistryRegister("system.theme", "Toggle Light/Dark Mode for Windows", "System", "^!#t", (*) => ToggleTheme())
+ActionRegistryRegister("system.taskbar", "Toggle Taskbar Auto-hide", "System", "^!#b", (*) => ToggleTaskbar())
+ActionRegistryRegister("system.desktop_icons", "Toggle Desktop Icons", "System", "^!#d", (*) => ToggleDesktopIcons())
+ActionRegistryRegister("audio.mute_all_mics", "Mute / Unmute All Microphones", "Audio", "^!+m", CoreActionMuteAllMics)
 
 ; ╭────────────────────────────────────────────────────────────────────────────────────────────╮
 ; │ Hotkey declarations; these are not exempt from suspend                                     │
@@ -147,4 +160,11 @@ sendEndKey := () => Send("{Blind>^}{End}")
 *#^!y::return   ; Yammer
 *#^!n::return   ; OneNote
 *#^!d::return   ; OneDrive
+#HotIf
+
+; ╭────────────────────────────────────────────────────────────────────────────────────────────╮
+; │ Disable Copilot Win+C Shortcut                                                             │
+; ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+#HotIf (IsSet(IsCopilotWinCDisabled) && IsCopilotWinCDisabled)
+#c::return
 #HotIf

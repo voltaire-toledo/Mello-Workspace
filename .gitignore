@@ -14,18 +14,18 @@
 # Only a generalized version should be included in the release
 custom/.mslrc.ahk
 
+# Agent/AI scaffolding never ships publicly
+.agents/
+.ai/
+AGENTS.md
+HANDOFF.md
+
 # Ignore .env files that may contain sensitive information
 **/.env
 
 # Ignore Mello-releated binaries during development; created during the installation process
 **/Mello*.exe
 **/assets/*.dll
-**/*.md
-!.github/**/*.md
-.gemini/GEMINI.md
-docs/*
-!docs/README.md
-
+!.github/
 **/Taskfile.yml
-docs/#!/README.md
 

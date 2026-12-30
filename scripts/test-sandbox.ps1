@@ -32,8 +32,17 @@ param(
     [string]$WorkspaceRoot = "",
     [switch]$NoLaunch,
     [switch]$Unattended,
-    [int]$MemoryMB = 4096
+    [int]$MemoryMB = 4096,
+    # Writable folder mounted as C:\Mello-Out; the guest writes results.json and logs there.
+    [string]$OutputDir = "",
+    # install = bootstrap/artifact checks; func = install + functional tests (tests\sandbox\func-tests.ps1)
+    [ValidateSet("install", "func")]
+    [string]$Suite = "install",
+    # Block until the guest writes results.json (implies -Unattended), print it, exit 0/1.
+    [switch]$Wait,
+    [int]$TimeoutSec = 900
 )
+if ($Wait) { $Unattended = $true }
 
 $ErrorActionPreference = "Stop"
 
@@ -96,10 +105,18 @@ $logonArgs = "-ExecutionPolicy Bypass -NoProfile "
 if (!$Unattended) {
     $logonArgs += "-NoExit "
 }
-$logonArgs += "-File C:\Mello-Source\tests\sandbox\guest-runner.ps1"
+$logonArgs += "-File C:\Mello-Source\tests\sandbox\guest-runner.ps1 -Suite $Suite -OutputDir C:\Mello-Out"
 if ($Unattended) {
     $logonArgs += " -Unattended"
 }
+
+if ([string]::IsNullOrWhiteSpace($OutputDir)) {
+    # Outside the repo: a writable mount nested inside the read-only repo mount is not writable in the guest.
+    $OutputDir = Join-Path $env:LOCALAPPDATA ("Mello-Workspace-TestRuns\run-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+}
+New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
+$OutputDir = (Resolve-Path $OutputDir).Path
+Write-Host "[-] Output Directory: $OutputDir" -ForegroundColor Gray
 
 $wsbXml = @"
 <Configuration>
@@ -111,6 +128,11 @@ $wsbXml = @"
       <HostFolder>$WorkspaceRoot</HostFolder>
       <SandboxFolder>C:\Mello-Source</SandboxFolder>
       <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>$OutputDir</HostFolder>
+      <SandboxFolder>C:\Mello-Out</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
     </MappedFolder>
   </MappedFolders>
   <LogonCommand>
@@ -133,6 +155,11 @@ Write-Host ">>> Launching Windows Sandbox... <<<" -ForegroundColor Cyan
 Write-Host "The Sandbox will start in an isolated window." -ForegroundColor Gray
 Write-Host "Upon boot, it will automatically stage the files, execute Mello-Workspace.ps1, and validate all acceptance criteria." -ForegroundColor Gray
 Write-Host ""
+
+if (Get-Process -Name "WindowsSandboxRemoteSession", "WindowsSandboxServer" -ErrorAction SilentlyContinue) {
+    Write-Host "[ERROR] A Windows Sandbox is already running; only one instance is allowed. Close it first." -ForegroundColor Red
+    exit 1
+}
 
 try {
     $process = Start-Process -FilePath $sandboxExe -ArgumentList "`"$wsbFile`"" -PassThru
@@ -159,3 +186,25 @@ catch {
     Write-Error "Failed to launch Windows Sandbox: $($_.Exception.Message)"
     exit 1
 }
+
+# 6. Optionally wait for the guest's results.json
+if ($Wait) {
+    $resultsFile = Join-Path $OutputDir "results.json"
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    Write-Host "Waiting up to $TimeoutSec s for $resultsFile ..." -ForegroundColor Gray
+    while (!(Test-Path $resultsFile) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
+    if (!(Test-Path $resultsFile)) {
+        Write-Host "[TIMEOUT] No results.json from the guest." -ForegroundColor Red
+        Get-Process -Name "WindowsSandboxRemoteSession", "WindowsSandbox" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        exit 2
+    }
+    Start-Sleep -Seconds 2
+    $results = Get-Content $resultsFile -Raw | ConvertFrom-Json
+    $results.tests | ForEach-Object { "{0,-6} {1}{2}" -f $_.status, $_.name, $(if ($_.details) { "  | " + $_.details } else { "" }) }
+    "SUMMARY: passed=$($results.passed) failed=$($results.failed)  (output: $OutputDir)"
+    # The guest shuts itself down in unattended mode; make sure the window is gone.
+    Start-Sleep -Seconds 5
+    Get-Process -Name "WindowsSandboxRemoteSession", "WindowsSandbox" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    exit $(if ($results.failed -eq 0) { 0 } else { 1 })
+}
+

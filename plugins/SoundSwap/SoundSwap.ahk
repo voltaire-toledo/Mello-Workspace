@@ -18,7 +18,9 @@ global SWAP_MUTEX_NAME := "Local\MelloWorkspace_SoundSwap_Mutex"
 
 global SWAP_IsStandalone := !InStr(A_ScriptFullPath, "SoundSwap.ahk") ? false : (A_ScriptFullPath = SWAP_SELF_DIR . "\SoundSwap.ahk")
 global SWAP_HasMutex := false
+global SWAP_hMutex := 0
 global SWAP_Config := Map()
+global SWAP_Cycling := false
 
 SWAP_Init()
 
@@ -29,14 +31,14 @@ SWAP_Init() {
   if !DirExist(SWAP_DIR)
     DirCreate(SWAP_DIR)
 
-  ; ADR-0004: guard against standalone + #Include'd running simultaneously.
-  hMutex := DllCall("CreateMutex", "ptr", 0, "int", true, "str", SWAP_MUTEX_NAME, "ptr")
+  ; ADR-0004: guard against standalone + #Include'd running simultaneously (either launch order).
+  SWAP_hMutex := DllCall("CreateMutex", "ptr", 0, "int", true, "str", SWAP_MUTEX_NAME, "ptr")
   alreadyRunning := (A_LastError = 183) ; ERROR_ALREADY_EXISTS
   if alreadyRunning {
-    if SWAP_IsStandalone {
-      SWAP_ShowStatusOsd("SoundSwap is already active via Mello-Workspace.")
-      return ; skip hotkey registration entirely in this process
-    }
+    SWAP_ShowStatusOsd(SWAP_IsStandalone
+      ? "SoundSwap is already active via Mello-Workspace."
+      : "SoundSwap is already running standalone — skipping duplicate registration.")
+    return ; skip hotkey registration entirely in this process
   } else {
     SWAP_HasMutex := true
   }
@@ -76,15 +78,20 @@ SWAP_LoadConfig() {
     return cfg
   }
   try {
-    cfg["Enabled"] := !!IniRead(SWAP_INI, "General", "Enabled", cfg["Enabled"] ? 1 : 0)
-    cfg["HotkeyOutput"] := IniRead(SWAP_INI, "Hotkeys", "CycleOutput", cfg["HotkeyOutput"])
-    cfg["HotkeyInput"] := IniRead(SWAP_INI, "Hotkeys", "CycleInput", cfg["HotkeyInput"])
-    cfg["OutputMode"] := IniRead(SWAP_INI, "Output", "Mode", cfg["OutputMode"])
+    rawEnabled := Trim(IniRead(SWAP_INI, "General", "Enabled", cfg["Enabled"] ? "1" : "0"))
+    cfg["Enabled"] := (rawEnabled = "1" || StrLower(rawEnabled) = "true")
+    hkOut := Trim(IniRead(SWAP_INI, "Hotkeys", "CycleOutput", cfg["HotkeyOutput"]))
+    hkIn := Trim(IniRead(SWAP_INI, "Hotkeys", "CycleInput", cfg["HotkeyInput"]))
+    cfg["HotkeyOutput"] := (hkOut != "") ? hkOut : cfg["HotkeyOutput"]
+    cfg["HotkeyInput"] := (hkIn != "") ? hkIn : cfg["HotkeyInput"]
+    outMode := Trim(IniRead(SWAP_INI, "Output", "Mode", cfg["OutputMode"]))
+    cfg["OutputMode"] := (outMode = "Allow" || outMode = "Block") ? outMode : "Block"
     cfg["OutputList"] := SWAP_SplitList(IniRead(SWAP_INI, "Output", "List", ""))
-    cfg["InputMode"] := IniRead(SWAP_INI, "Input", "Mode", cfg["InputMode"])
+    inMode := Trim(IniRead(SWAP_INI, "Input", "Mode", cfg["InputMode"]))
+    cfg["InputMode"] := (inMode = "Allow" || inMode = "Block") ? inMode : "Block"
     cfg["InputList"] := SWAP_SplitList(IniRead(SWAP_INI, "Input", "List", ""))
-    cfg["LastOutputId"] := IniRead(SWAP_INI, "State", "LastOutputId", "")
-    cfg["LastInputId"] := IniRead(SWAP_INI, "State", "LastInputId", "")
+    cfg["LastOutputId"] := Trim(IniRead(SWAP_INI, "State", "LastOutputId", ""))
+    cfg["LastInputId"] := Trim(IniRead(SWAP_INI, "State", "LastInputId", ""))
   } catch {
     cfg := SWAP_DefaultConfig()
     SWAP_SaveConfig(cfg)
@@ -109,11 +116,16 @@ SWAP_SaveConfig(cfg) {
 
 SWAP_SplitList(s) {
   arr := []
+  seen := Map()
   if (s = "")
     return arr
-  for id in StrSplit(s, ",")
-    if (id != "")
+  for rawId in StrSplit(s, ",") {
+    id := Trim(rawId)
+    if (id != "" && !seen.Has(id)) {
+      seen[id] := true
       arr.Push(id)
+    }
+  }
   return arr
 }
 
@@ -186,37 +198,50 @@ SWAP_SetEnabled(enabled) {
 }
 
 ; Q1: alphabetical cycling. Q2: only advances through eligible + currently-active devices;
-; devices that disappear mid-rotation are skipped, not errored on.
+; devices that disappear mid-rotation are skipped (failover across remaining devices), not errored on.
 SWAP_Cycle(kind) {
-  global SWAP_Config
-  SWAP_SyncDefaultState()
-  devices := SWAP_EligibleDevices(kind)
-  if !devices.Length {
-    SWAP_RefreshTray()
-    SWAP_ShowStatusOsd("No eligible " . kind . " devices to cycle.")
-    return
-  }
-
-  lastId := (kind = "Output") ? SWAP_Config["LastOutputId"] : SWAP_Config["LastInputId"]
-  currentIndex := 0
-  for i, dev in devices {
-    if (dev.id = lastId) {
-      currentIndex := i
-      break
+  global SWAP_Config, SWAP_Cycling
+  if SWAP_Cycling
+    return ; re-entrancy guard against rapid/held hotkey spam
+  SWAP_Cycling := true
+  try {
+    SWAP_SyncDefaultState()
+    devices := SWAP_DisambiguateNames(SWAP_EligibleDevices(kind))
+    if !devices.Length {
+      SWAP_ScheduleTrayRefresh()
+      SWAP_ShowStatusOsd("No eligible " . kind . " devices to cycle.")
+      return
     }
-  }
-  nextIndex := Mod(currentIndex, devices.Length) + 1
-  nextDevice := devices[nextIndex]
 
-  SWAP_SwitchTo(kind, nextDevice)
+    lastId := (kind = "Output") ? SWAP_Config["LastOutputId"] : SWAP_Config["LastInputId"]
+    currentIndex := 0
+    for i, dev in devices {
+      if (dev.id = lastId) {
+        currentIndex := i
+        break
+      }
+    }
+
+    ; Try next device(s) in order so a device removed mid-switch fails over cleanly.
+    Loop devices.Length {
+      candidateIdx := Mod(currentIndex + A_Index - 1, devices.Length) + 1
+      candidate := devices[candidateIdx]
+      if SWAP_SwitchTo(kind, candidate, true)
+        return
+    }
+    SWAP_ShowStatusOsd("Failed to switch " . kind . " device.")
+  } finally {
+    SWAP_Cycling := false
+  }
 }
 
-SWAP_SwitchTo(kind, device) {
+SWAP_SwitchTo(kind, device, silentFail := false) {
   global SWAP_Config
   ok := SWAP_SetDefaultDevice(device.id)
   if !ok {
-    SWAP_ShowStatusOsd("Failed to switch " . kind . " to " . device.name)
-    return
+    if !silentFail
+      SWAP_ShowStatusOsd("Failed to switch " . kind . " to " . device.displayName)
+    return false
   }
 
   if (kind = "Output")
@@ -226,8 +251,28 @@ SWAP_SwitchTo(kind, device) {
   SWAP_SaveConfig(SWAP_Config)
 
   volume := SWAP_GetVolumeScalar(device.id)
-  SWAP_ShowOsd(kind, device.name, volume, device.iconKey)
-  SWAP_RefreshTray()
+  displayName := device.HasOwnProp("displayName") ? device.displayName : device.name
+  SWAP_ShowOsd(kind, displayName, volume, device.iconKey)
+  SWAP_ScheduleTrayRefresh()
+  return true
+}
+
+; Appends a short device-ID suffix when two active devices share an identical friendly name
+; so tray menus, ListViews, and OSDs always disambiguate by device ID.
+SWAP_DisambiguateNames(devices) {
+  counts := Map()
+  for dev in devices
+    counts[dev.name] := counts.Has(dev.name) ? counts[dev.name] + 1 : 1
+  for dev in devices {
+    if (counts[dev.name] > 1) {
+      cleanId := StrReplace(StrReplace(dev.id, "{", ""), "}", "")
+      suffix := SubStr(cleanId, -5)
+      dev.displayName := dev.name . " [" . suffix . "]"
+    } else {
+      dev.displayName := dev.name
+    }
+  }
+  return devices
 }
 
 ; ── On-demand device refresh ──────────────────────────────────────
@@ -267,17 +312,17 @@ SWAP_OnTrayClick(wParam, lParam, *) {
 }
 
 ; ── Tray integration ─────────────────────────────────────────────
-; Called from traymenu.ahk's BuildTrayMenu() (repurposed "Custom Tools" -> "Plugins" submenu,
+; Called from traymenu.ahk's UpdateTrayMenu() (repurposed "Custom Tools" -> "Plugins" submenu,
 ; per task-17 design session). Builds Input/Output submenus with checkmarks + Configure entry.
-; Because BuildTrayMenu() does a full A_TrayMenu.Delete()+rebuild, this must be called on every
+; Because UpdateTrayMenu() does a full A_TrayMenu.Delete()+rebuild, this must be called on every
 ; rebuild (hotkey switch or tray invocation) rather than patching a live Menu in place.
-SWAP_BuildDeviceMenu(parentMenu) {
+SWAP_BuildDeviceMenu(parentMenu, includeSettings := true) {
   global SWAP_Config
   soundswapMenu := Menu()
 
   for kind in ["Output", "Input"] {
     kindMenu := Menu()
-    devices := SWAP_EnumDevices(kind)
+    devices := SWAP_DisambiguateNames(SWAP_EnumDevices(kind))
     lastId := (kind = "Output") ? SWAP_Config["LastOutputId"] : SWAP_Config["LastInputId"]
 
     if !devices.Length {
@@ -285,30 +330,68 @@ SWAP_BuildDeviceMenu(parentMenu) {
       kindMenu.Disable("(No devices)")
     } else {
       for dev in devices {
-        label := dev.name
+        label := dev.displayName
         kindMenu.Add(label, SWAP_MakeSwitchHandler(kind, dev))
         if (dev.id = lastId)
           kindMenu.Check(label)
       }
     }
     soundswapMenu.Add(kind, kindMenu)
+    kindIcon := A_ScriptDir "\assets\icons\menu\" (kind = "Output" ? "headphones.ico" : "microphone.ico")
+    if !FileExist(kindIcon)
+      kindIcon := SWAP_SELF_DIR "\assets\" (kind = "Output" ? "headphone.ico" : "microphone.ico")
+    if FileExist(kindIcon)
+      soundswapMenu.SetIcon(kind, kindIcon, , 24)
   }
 
-  soundswapMenu.Add()
-  soundswapMenu.Add("Configure Filtered Devices...", (*) => SWAP_OpenConfigWindowFromTray())
+  if SWAP_Config["Enabled"] {
+    soundswapMenu.Add()
+    outputLabel := IsSet(TrayShortcutText) ? TrayShortcutText("Cycle Output", SWAP_Config["HotkeyOutput"]) : "Cycle Output"
+    inputLabel := IsSet(TrayShortcutText) ? TrayShortcutText("Cycle Input", SWAP_Config["HotkeyInput"]) : "Cycle Input"
+    soundswapMenu.Add(outputLabel, (*) => SWAP_Cycle("Output"))
+    soundswapMenu.Add(inputLabel, (*) => SWAP_Cycle("Input"))
+  }
+
+  if includeSettings {
+    soundswapMenu.Add()
+    soundswapMenu.Add("Configure Filtered Devices...", (*) => SWAP_OpenConfigWindowFromTray())
+  }
 
   parentMenu.Add("SoundSwap", soundswapMenu)
+  soundIcon := SWAP_SELF_DIR "\assets\sound.ico"
+  if FileExist(soundIcon)
+    parentMenu.SetIcon("SoundSwap", soundIcon, , 24)
 }
 
 SWAP_MakeSwitchHandler(kind, dev) {
   return (*) => SWAP_SwitchTo(kind, dev)
 }
 
+; Toggles mute across all active capture (microphone) endpoints system-wide.
+SWAP_ToggleMuteAllMics(*) {
+  state := SWAP_GetAllCaptureMuteState()
+  if (state.count = 0) {
+    SWAP_ShowStatusOsd("No active microphones found.")
+    return false
+  }
+  targetMute := !state.allMuted
+  res := SWAP_SetAllCaptureMute(targetMute)
+  label := targetMute ? "All Microphones Muted" : "All Microphones Unmuted"
+  SWAP_ShowStatusOsd(label . " (" . res.changed . "/" . res.count . ")")
+  return targetMute
+}
+
+; Debounced tray refresh so rapid/held hotkey spam never causes a tray rebuild storm.
+SWAP_ScheduleTrayRefresh() {
+  static refreshFn := (*) => SWAP_RefreshTray()
+  SetTimer(refreshFn, -250)
+}
+
 SWAP_RefreshTray() {
-  ; traymenu.ahk's BuildTrayMenu() does a full rebuild; if it's loaded (i.e. we're #Include'd
+  ; traymenu.ahk's UpdateTrayMenu() does a full rebuild; if it's loaded (i.e. we're #Include'd
   ; into Mello-Workspace), re-trigger it so the checkmarks reflect the new active device.
-  if IsSet(BuildTrayMenu)
-    BuildTrayMenu()
+  if IsSet(UpdateTrayMenu)
+    UpdateTrayMenu()
 }
 
 ; Read-only snapshot for the About dialog's Plugins tab (dlg-help.ahk) — kept separate from
@@ -337,8 +420,8 @@ SWAP_OpenConfigWindowFromTray() {
     inEligible[dev.id] := true
 
   state := {
-    outputDevices: SWAP_EnumDevices("Output"),
-    inputDevices: SWAP_EnumDevices("Input"),
+    outputDevices: SWAP_DisambiguateNames(SWAP_EnumDevices("Output")),
+    inputDevices: SWAP_DisambiguateNames(SWAP_EnumDevices("Input")),
     outputMode: SWAP_Config["OutputMode"],
     inputMode: SWAP_Config["InputMode"],
     outputAllowed: outEligible,
@@ -392,14 +475,14 @@ SWAP_OnConfigSaved(result) {
 
 ; ── Standalone tray (Q8) ──────────────────────────────────────────
 ; Minimal tray icon/menu — only built when running standalone, never when #Include'd (Mello-
-; Workspace's own BuildTrayMenu() owns the tray in that case; see TASK-21 for QuickNoteMD parity).
+; Workspace's own UpdateTrayMenu() owns the tray in that case; see TASK-21 for QuickNoteMD parity).
 SWAP_BuildStandaloneTray() {
   A_TrayMenu.Delete()
   SWAP_BuildDeviceMenu(A_TrayMenu)
   A_TrayMenu.Add()
   A_TrayMenu.Add("Exit", (*) => ExitApp())
   A_TrayMenu.Default := "Configure Filtered Devices..."
-  iconPath := A_ScriptDir "\plugins\SoundSwap\assets\sound.ico"
+  iconPath := SWAP_SELF_DIR "\assets\sound.ico"
   if FileExist(iconPath)
     TraySetIcon(iconPath)
 }

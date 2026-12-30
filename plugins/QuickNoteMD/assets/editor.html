@@ -6,17 +6,23 @@
 <script src="marked.min.js"></script>
 <style>
   :root {
-    --bg: rgba(243, 243, 243, 0.75); --fg: #1a2023; --pane-bg: rgba(255, 255, 255, 0.70); --border: rgba(216, 220, 222, 0.60);
-    --status-bg: rgba(231, 233, 234, 0.80); --status-fg: #4a5157; --code-bg: rgba(238, 240, 241, 0.85); --link: #2662d9;
-    --notice: #a15c00;
+    --bg: #eaf3ec; --fg: #1a2023; --pane-bg: #eaf3ec; --border: rgba(216, 220, 222, 0.60);
+    --status-bg: rgba(231, 233, 234, 0.80); --status-fg: #26292c; --code-bg: rgba(238, 240, 241, 0.85); --link: #0c1e43;
+    --notice: #673b00;
   }
   body.dark {
-    --bg: rgba(37, 37, 37, 0.75); --fg: #f3f3f3; --pane-bg: rgba(37, 37, 37, 0.70); --border: rgba(56, 64, 73, 0.60);
-    --status-bg: rgba(28, 28, 28, 0.85); --status-fg: #a9b1b8; --code-bg: rgba(46, 46, 46, 0.85); --link: #6fa8ff;
+    --bg: #170a22; --fg: #fbfbfb; --pane-bg: #170a22; --border: rgba(56, 64, 73, 0.60);
+    --status-bg: rgba(28, 28, 28, 0.85); --status-fg: #e4e7e9; --code-bg: rgba(46, 46, 46, 0.85); --link: #f9fbff;
     --notice: #ffb454;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background-color: transparent !important; }
+  html, body { height: 100%; margin: 0; }
+  /* Tint strength is set for WCAG AAA (7:1) text even over a white or black window behind. */
+  body.backdrop { --bg: rgba(234, 243, 236, 0.75); --pane-bg: var(--bg); }
+  body.dark.backdrop { --bg: rgba(23, 10, 34, 0.62); --pane-bg: var(--bg); }
+  /* Mica never shows the windows behind, only a muted wallpaper tint, so it needs far less cover. */
+  body.backdrop.mica { --bg: rgba(234, 243, 236, 0.20); }
+  body.dark.backdrop.mica { --bg: rgba(23, 10, 34, 0.20); }
   body {
     display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
     font: 13px/1.4 -apple-system, "Segoe UI", sans-serif; overflow: hidden;
@@ -40,7 +46,21 @@
   #preview pre { background: var(--code-bg); padding: 8px 10px; overflow-x: auto; border-radius: 4px; line-height: 1.2; }
   #preview code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
   #preview pre code { background: none; padding: 0; }
-  #preview a { color: var(--link); }
+  #preview a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  #preview a::after {
+    content: " \2197";
+    font-size: 0.82em;
+    margin-left: 2px;
+    display: inline-block;
+  }
+  #preview a:hover {
+    filter: brightness(1.2);
+  }
   #preview blockquote { margin: 0 0 0 4px; padding-left: 10px; border-left: 3px solid var(--border); color: var(--status-fg); }
   #preview blockquote.callout {
     margin: 14px 0;
@@ -69,60 +89,60 @@
     border: 1px solid #2563eb;
     background-color: rgba(37, 99, 235, 0.10);
   }
-  #preview blockquote.callout-note .callout-header { color: #1d4ed8; }
+  #preview blockquote.callout-note .callout-header { color: #0b1e52; }
   body.dark #preview blockquote.callout-note {
     border-color: #3b82f6;
     background-color: rgba(37, 99, 235, 0.22);
   }
-  body.dark #preview blockquote.callout-note .callout-header { color: #60a5fa; }
+  body.dark #preview blockquote.callout-note .callout-header { color: #e6f1fe; }
 
   /* Tip (Green) */
   #preview blockquote.callout-tip {
     border: 1px solid #16a34a;
     background-color: rgba(22, 163, 74, 0.10);
   }
-  #preview blockquote.callout-tip .callout-header { color: #15803d; }
+  #preview blockquote.callout-tip .callout-header { color: #072b14; }
   body.dark #preview blockquote.callout-tip {
     border-color: #22c55e;
     background-color: rgba(22, 163, 74, 0.22);
   }
-  body.dark #preview blockquote.callout-tip .callout-header { color: #4ade80; }
+  body.dark #preview blockquote.callout-tip .callout-header { color: #f4fdf7; }
 
   /* Important (Purple) */
   #preview blockquote.callout-important {
     border: 1px solid #9333ea;
     background-color: rgba(147, 51, 234, 0.10);
   }
-  #preview blockquote.callout-important .callout-header { color: #7e22ce; }
+  #preview blockquote.callout-important .callout-header { color: #300d4f; }
   body.dark #preview blockquote.callout-important {
     border-color: #a855f7;
     background-color: rgba(147, 51, 234, 0.22);
   }
-  body.dark #preview blockquote.callout-important .callout-header { color: #c084fc; }
+  body.dark #preview blockquote.callout-important .callout-header { color: #f4eaff; }
 
   /* Warning (Orange) */
   #preview blockquote.callout-warning {
     border: 1px solid #ea580c;
     background-color: rgba(234, 88, 12, 0.10);
   }
-  #preview blockquote.callout-warning .callout-header { color: #c2410c; }
+  #preview blockquote.callout-warning .callout-header { color: #421604; }
   body.dark #preview blockquote.callout-warning {
     border-color: #f97316;
     background-color: rgba(234, 88, 12, 0.22);
   }
-  body.dark #preview blockquote.callout-warning .callout-header { color: #fb923c; }
+  body.dark #preview blockquote.callout-warning .callout-header { color: #fff7f0; }
 
   /* Caution (Red) */
   #preview blockquote.callout-caution {
     border: 1px solid #dc2626;
     background-color: rgba(220, 38, 38, 0.10);
   }
-  #preview blockquote.callout-caution .callout-header { color: #b91c1c; }
+  #preview blockquote.callout-caution .callout-header { color: #440a0a; }
   body.dark #preview blockquote.callout-caution {
     border-color: #ef4444;
     background-color: rgba(220, 38, 38, 0.22);
   }
-  body.dark #preview blockquote.callout-caution .callout-header { color: #f87171; }
+  body.dark #preview blockquote.callout-caution .callout-header { color: #fee7e7; }
 
   /* Keyboard shortcut styling */
   #preview kbd {
@@ -138,25 +158,25 @@
     font-weight: 600; border-radius: 12px; margin: 0 3px; vertical-align: baseline;
     letter-spacing: 0.04em; text-transform: uppercase;
   }
-  #preview .badge-feature { background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); }
-  #preview .badge-enhancement { background: rgba(99, 102, 241, 0.15); color: #4f46e5; border: 1px solid rgba(99, 102, 241, 0.35); }
-  #preview .badge-task { background: rgba(100, 116, 139, 0.15); color: #475569; border: 1px solid rgba(100, 116, 139, 0.35); }
-  #preview .badge-bug { background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.35); }
-  #preview .badge-fix { background: rgba(234, 179, 8, 0.15); color: #a16207; border: 1px solid rgba(234, 179, 8, 0.4); }
-  #preview .badge-p1 { background: rgba(220, 38, 38, 0.18); color: #b91c1c; border: 1px solid rgba(220, 38, 38, 0.45); font-weight: 700; }
-  #preview .badge-p2 { background: rgba(234, 88, 12, 0.18); color: #c2410c; border: 1px solid rgba(234, 88, 12, 0.4); }
-  #preview .badge-p3 { background: rgba(59, 130, 246, 0.15); color: #1d4ed8; border: 1px solid rgba(59, 130, 246, 0.35); }
-  #preview .badge-lookup { background: rgba(14, 165, 233, 0.15); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.35); }
+  #preview .badge-feature { background: rgba(16, 185, 129, 0.15); color: #012b1e; border: 1px solid rgba(16, 185, 129, 0.35); }
+  #preview .badge-enhancement { background: rgba(99, 102, 241, 0.15); color: #1b184f; border: 1px solid rgba(99, 102, 241, 0.35); }
+  #preview .badge-task { background: rgba(100, 116, 139, 0.15); color: #1c2129; border: 1px solid rgba(100, 116, 139, 0.35); }
+  #preview .badge-bug { background: rgba(239, 68, 68, 0.15); color: #410b0b; border: 1px solid rgba(239, 68, 68, 0.35); }
+  #preview .badge-fix { background: rgba(234, 179, 8, 0.15); color: #3c2403; border: 1px solid rgba(234, 179, 8, 0.4); }
+  #preview .badge-p1 { background: rgba(220, 38, 38, 0.18); color: #330707; border: 1px solid rgba(220, 38, 38, 0.45); font-weight: 700; }
+  #preview .badge-p2 { background: rgba(234, 88, 12, 0.18); color: #391304; border: 1px solid rgba(234, 88, 12, 0.4); }
+  #preview .badge-p3 { background: rgba(59, 130, 246, 0.15); color: #0b1d52; border: 1px solid rgba(59, 130, 246, 0.35); }
+  #preview .badge-lookup { background: rgba(14, 165, 233, 0.15); color: #01273b; border: 1px solid rgba(14, 165, 233, 0.35); }
 
-  body.dark #preview .badge-feature { color: #34d399; }
-  body.dark #preview .badge-enhancement { color: #818cf8; }
-  body.dark #preview .badge-task { color: #94a3b8; }
-  body.dark #preview .badge-bug { color: #f87171; }
-  body.dark #preview .badge-fix { color: #facc15; background: rgba(234, 179, 8, 0.25); border-color: rgba(250, 204, 21, 0.5); }
-  body.dark #preview .badge-p1 { color: #f87171; background: rgba(220, 38, 38, 0.25); border-color: rgba(248, 113, 113, 0.5); }
-  body.dark #preview .badge-p2 { color: #fb923c; background: rgba(234, 88, 12, 0.25); border-color: rgba(251, 146, 60, 0.5); }
-  body.dark #preview .badge-p3 { color: #60a5fa; background: rgba(59, 130, 246, 0.25); border-color: rgba(96, 165, 250, 0.5); }
-  body.dark #preview .badge-lookup { color: #38bdf8; }
+  body.dark #preview .badge-feature { color: #f0fcf7; }
+  body.dark #preview .badge-enhancement { color: #eef0fe; }
+  body.dark #preview .badge-task { color: #eef1f4; }
+  body.dark #preview .badge-bug { color: #feecec; }
+  body.dark #preview .badge-fix { color: #fff7d1; background: rgba(234, 179, 8, 0.08); border-color: rgba(250, 204, 21, 0.5); }
+  body.dark #preview .badge-p1 { color: #fee8e8; background: rgba(220, 38, 38, 0.25); border-color: rgba(248, 113, 113, 0.5); }
+  body.dark #preview .badge-p2 { color: #fffaf7; background: rgba(234, 88, 12, 0.25); border-color: rgba(251, 146, 60, 0.5); }
+  body.dark #preview .badge-p3 { color: #fcfdff; background: rgba(59, 130, 246, 0.25); border-color: rgba(96, 165, 250, 0.5); }
+  body.dark #preview .badge-lookup { color: #eefafe; }
 
   #preview table { border-collapse: collapse; }
   #preview th, #preview td { border: 1px solid var(--border); padding: 3px 8px; }
@@ -188,6 +208,8 @@
     vertical-align: middle;
     accent-color: var(--link);
   }
+  /* One tint layer only: body paints it, the panes stay clear. */
+  body.backdrop #editor, body.backdrop #preview { background: transparent; }
   body.mode-edit #preview { display: none; }
   body.mode-view #editor { display: none; }
   #statusbar {
@@ -239,7 +261,6 @@
   let saveTimer = null, suppressSave = false;
   let mode = 'edit';
   let noticeTimer = null;
-  let transparencyPct = 100;
 
   function processExtensions(src) {
     if (!src) return '';
@@ -307,9 +328,16 @@
       cb.dataset.index = index;
     });
 
+    // Annotate external hyperlinks with browser-open tooltip
+    preview.querySelectorAll('a').forEach(a => {
+      const href = a.getAttribute('href');
+      if (href && !href.startsWith('#')) {
+        a.title = 'Open link in default browser (' + href + ')';
+      }
+    });
     const text = editor.value, trimmed = text.trim();
     const words = trimmed === '' ? 0 : trimmed.replace(/\s+/g, ' ').split(' ').length;
-    counts.textContent = words + ' words, ' + text.length + ' chars, ' + transparencyPct + '% tr';
+    counts.textContent = words + ' words, ' + text.length + ' chars';
   }
 
   // Handle interactive checkbox toggling in preview mode
@@ -333,7 +361,7 @@
 
   function updateHint() {
     hint.classList.remove('notice');
-    hint.textContent = 'Alt+V to toggle Edit/Preview Mode \u2022 Ctrl + Scroll to zoom \u2022 Alt + Scroll to adjust transparency';
+    hint.textContent = 'Alt+V to toggle Edit/Preview Mode \u2022 Ctrl + Scroll to zoom';
   }
 
   function flashReadonlyNotice() {
@@ -464,6 +492,17 @@
     flashReadonlyNotice();
   });
 
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (!href || href.startsWith('#')) return;
+    e.preventDefault();
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage('__QNMD_OPEN_URL__:' + href);
+    }
+  });
+
   // Bridge exposed for the AHK host to call via ExecuteScriptAsync.
   window.QN = {
     loadNote(text) {
@@ -476,9 +515,12 @@
       document.body.classList.toggle('dark', !!dark);
       document.body.classList.toggle('light', !dark);
     },
-    setTransparency(pct) {
-      transparencyPct = pct;
-      render();
+    setBackdrop(enabled, mica, tint) {
+      // An inline --bg beats the stylesheet; an empty tint falls back to it.
+      if (tint) document.body.style.setProperty('--bg', tint);
+      else document.body.style.removeProperty('--bg');
+      document.body.classList.toggle('backdrop', !!enabled);
+      document.body.classList.toggle('mica', !!mica);
     },
     focus() {
       if (mode === 'edit') {

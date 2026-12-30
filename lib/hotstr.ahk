@@ -51,13 +51,14 @@ BASIC BOX (basicbox)
 |  |
 +--+
 */
-:*:##sbox##:: {
+HotstrBasicBox(*) {
     Sleep 100
     Send "{+}--{+}{ENTER}"
     Send "|  |{ENTER}"
     Send "{+}--{+}"
     Send "{Blind}{Shift up}"
 }
+ActionRegistryRegister("hotstr.sbox", "ASCII Basic Box (+--+)", "Hotstrings", "##sbox##", HotstrBasicBox, { type: "hotstring", hotstringOptions: "*" })
 
 /*
 BASIC TABLES ()
@@ -67,8 +68,7 @@ BASIC TABLES ()
 |  |  |
 +--+--+
 */
-:*:`{`{basictable::
-:*:##stable##:: {
+HotstrBasicTable(*) {
     Sleep 100
     Send "{+}--{+}--{+}{ENTER}"
     Send "|  |  |{ENTER}"
@@ -77,6 +77,10 @@ BASIC TABLES ()
     Send "{+}--{+}--{+}{ENTER}"
     Send "{Blind}{Shift up}"
 }
+:*:`{`{basictable:: {
+    HotstrBasicTable()
+}
+ActionRegistryRegister("hotstr.stable", "ASCII Basic Table (+--+--+)", "Hotstrings", "##stable##", HotstrBasicTable, { type: "hotstring", hotstringOptions: "*" })
 
 ; ╭────────────────────╮
 ; │ ROUND-CORNERED BOX │
@@ -409,6 +413,44 @@ Gen1 Box of ole' with THICK lines (tbox-thick)
 :X:`:yy:: PasteWith(FormatTime(A_Now, "yy"))
 :X:`:mm:: PasteWith(FormatTime(A_Now, "MM"))
 :X:`:dd:: PasteWith(FormatTime(A_Now, "dd"))
+
+; Dates (TASK-51). Helpers live in lib/datetime.ahk. SendText: plain ASCII, no clipboard churn.
+:X:`:today:: SendText(FormatTime(A_Now, "yyyy-MM-dd"))
+:X:`:tmrw:: SendText(FormatTime(DateAdd(A_Now, 1, "Days"), "yyyy-MM-dd"))
+:X:`:tomorrow:: SendText(FormatTime(DateAdd(A_Now, 1, "Days"), "yyyy-MM-dd"))
+:X:`:yest:: SendText(FormatTime(DateAdd(A_Now, -1, "Days"), "yyyy-MM-dd"))
+:X:`:dlong:: SendText(FormatTime(A_Now, "dddd, MMMM d, yyyy"))
+:X:`:dus:: SendText(FormatTime(A_Now, "MM/dd/yyyy"))
+:X:`:dshort:: SendText(FormatTime(A_Now, "MMM d"))
+
+; Weekdays: next occurrence (never today); l-prefix = previous occurrence
+:X:`:sun:: SendText(FormatTime(NextWeekday(1), "yyyy-MM-dd"))
+:X:`:mon:: SendText(FormatTime(NextWeekday(2), "yyyy-MM-dd"))
+:X:`:tue:: SendText(FormatTime(NextWeekday(3), "yyyy-MM-dd"))
+:X:`:wed:: SendText(FormatTime(NextWeekday(4), "yyyy-MM-dd"))
+:X:`:thu:: SendText(FormatTime(NextWeekday(5), "yyyy-MM-dd"))
+:X:`:fri:: SendText(FormatTime(NextWeekday(6), "yyyy-MM-dd"))
+:X:`:sat:: SendText(FormatTime(NextWeekday(7), "yyyy-MM-dd"))
+:X:`:lsun:: SendText(FormatTime(NextWeekday(1, , -1), "yyyy-MM-dd"))
+:X:`:lmon:: SendText(FormatTime(NextWeekday(2, , -1), "yyyy-MM-dd"))
+:X:`:ltue:: SendText(FormatTime(NextWeekday(3, , -1), "yyyy-MM-dd"))
+:X:`:lwed:: SendText(FormatTime(NextWeekday(4, , -1), "yyyy-MM-dd"))
+:X:`:lthu:: SendText(FormatTime(NextWeekday(5, , -1), "yyyy-MM-dd"))
+:X:`:lfri:: SendText(FormatTime(NextWeekday(6, , -1), "yyyy-MM-dd"))
+:X:`:lsat:: SendText(FormatTime(NextWeekday(7, , -1), "yyyy-MM-dd"))
+
+; Times
+:X:`:now:: SendText(FormatTime(A_Now, "HH:mm"))
+:X:`:now12:: SendText(FormatTime(A_Now, "h:mm tt"))
+:X:`:ts:: SendText(FormatTime(A_Now, "yyyy-MM-dd HH:mm"))
+:X:`:tsz:: SendText(FormatTime(A_Now, "yyyy-MM-dd'T'HH:mm:ss") . UtcOffsetString())
+
+; Time zones: US abbreviations follow the US DST rule; :tz is the local Windows zone
+:X:`:ET:: SendText(UsZoneAbbrev("E"))
+:X:`:CT:: SendText(UsZoneAbbrev("C"))
+:X:`:MT:: SendText(UsZoneAbbrev("M"))
+:X:`:PT:: SendText(UsZoneAbbrev("P"))
+:X:`:tz:: SendText(LocalZoneAbbrev())
 
 
 ; Common AI Prompts. Prefix used is '[[''

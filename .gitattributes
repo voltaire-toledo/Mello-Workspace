@@ -70,3 +70,9 @@ desktop.ini text eol=crlf
 *.otf binary
 *.wav binary
 *.ans binary
+
+# Mello-Workspace specifics
+*.ahk text eol=lf
+*.mp3 binary
+*.chm binary
+*.docx binary

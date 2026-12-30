@@ -111,11 +111,14 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnTestHyper && chordResult) {
     btnTestHyper.addEventListener('click', () => {
       chordResult.style.color = '#D9822B';
-      chordResult.textContent = '⚡ Protocol check intercepted: ms-officeapp: blocked. Key free!';
+      chordResult.textContent = 'Protocol check intercepted: ms-officeapp: blocked. Key free!';
       setTimeout(() => {
         chordResult.style.color = '#52B788';
-        chordResult.textContent = '→ No browser opens. Handled directly by Mello.';
+        chordResult.textContent = 'Mello handled the shortcut without opening a browser.';
       }, 1800);
+    });
+  }
+
   // 4. Ambient Auto-Looping Feature Demos (visual loops)
   let autoLoopTimer = null;
   const startAutoLoops = () => {
